@@ -30,3 +30,5 @@ desktop.ini
 # 팀 내부 검토 문서(공개 저장소에는 올리지 않음) — 시스템 설계도는 README 에 넣으므로 제외하지 않음
 docs/20261119_웹사이트검토_*.md
 docs/문서검토_결과.md
+# 점검 도구 설치물
+tools/qa/node_modules/

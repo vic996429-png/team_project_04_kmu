@@ -1,0 +1,14 @@
+{
+  "name": "seongbuk-filter-qa",
+  "private": true,
+  "type": "module",
+  "description": "브라우저 점검(접근성 axe·콘솔 오류·가로 넘침·보안 헤더)과 처음부터 끝까지 시나리오 시험",
+  "scripts": {
+    "audit": "node audit.mjs",
+    "e2e": "node e2e.mjs"
+  },
+  "dependencies": {
+    "axe-core": "^4.10.0",
+    "playwright-core": "^1.48.0"
+  }
+}

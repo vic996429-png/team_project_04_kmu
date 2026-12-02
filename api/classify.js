@@ -5,7 +5,8 @@ import { maskPII } from './_lib/mask.js';
 import { checkLexicon, normalize } from './_lib/lexicon.js';
 import { callAI } from './_lib/ai.js';
 import { getArticle } from './_lib/docs.js';
-import { readJson, send } from './_lib/http.js';
+import { readJson, reject, send } from './_lib/http.js';
+import { LIMITS, rateLimit } from './_lib/limit.js';
 
 const STAGES = ['정상', '검토필요', '차단후보'];
 
@@ -130,7 +131,11 @@ function noticesFor({ pii, aiUsed }) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST 로 보내 주세요' });
-  const { text, title } = await readJson(req);
+  const rl = rateLimit(req, 'classify', LIMITS.classify);
+  if (!rl.ok) return reject(res, 429, `요청이 너무 잦아요. ${rl.retryAfter}초 뒤 다시 시도해 주세요.`, { retryAfter: rl.retryAfter });
+  const payload = await readJson(req);
+  if (payload.__tooLarge) return reject(res, 413, '보낸 내용이 너무 커요.');
+  const { text, title } = payload;
   const original = String(text || '').trim();
   const rawTitle = String(title || '').trim().slice(0, 100);
   if (!original) return send(res, 400, { error: '민원 내용이 비어 있음' });

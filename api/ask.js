@@ -6,7 +6,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { maskPII } from './_lib/mask.js';
 import { callAI } from './_lib/ai.js';
-import { readJson, send } from './_lib/http.js';
+import { readJson, reject, send } from './_lib/http.js';
+import { LIMITS, rateLimit } from './_lib/limit.js';
 
 const DIR = path.join(process.cwd(), 'docs', '답변참고문서');
 const PLAN = '성북 안심 민원 필터 서비스 운영 기준기획안 발췌 (1).md';
@@ -147,7 +148,10 @@ const SYSTEM = `너는 「성북 안심 민원 필터」 시제품의 안내 도
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'POST 로 보내 주세요' });
+  const rl = rateLimit(req, 'ask', LIMITS.ask);
+  if (!rl.ok) return reject(res, 429, `질문이 너무 잦아요. ${rl.retryAfter}초 뒤 다시 물어봐 주세요.`, { retryAfter: rl.retryAfter });
   const body = await readJson(req);
+  if (body.__tooLarge) return reject(res, 413, '보낸 내용이 너무 커요.');
   const raw = String(body.q || '').trim().slice(0, MAX_Q);
   if (!raw) return send(res, 400, { ok: false, error: '질문을 적어 주세요' });
   const { masked, found: pii } = maskPII(raw);

@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file=.env server.js"
+    "dev": "node --env-file=.env server.js",
+    "start": "node server.js",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node -e \"for (const f of process.argv.slice(1)) require('child_process').execFileSync(process.execPath, ['--check', f])\" api/*.js api/_lib/*.js public/assets/*.js server.js"
   },
   "engines": {
     "node": ">=20"

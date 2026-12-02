@@ -1,9 +1,12 @@
 // Vercel 함수와 로컬 server.js 양쪽에서 같은 핸들러를 쓰기 위한 작은 도우미
+export const MAX_BODY = 64 * 1024; // 요청 본문 최대 64KB — 민원 4,000자도 넉넉히 들어간다
+
 export async function readJson(req) {
   if (req.body && typeof req.body === 'object') return req.body;
-  if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch { return {}; } }
+  if (typeof req.body === 'string') { if (req.body.length > MAX_BODY) return { __tooLarge: true }; try { return JSON.parse(req.body); } catch { return {}; } }
   const chunks = [];
-  for await (const c of req) chunks.push(c);
+  let size = 0;
+  for await (const c of req) { size += c.length; if (size > MAX_BODY) return { __tooLarge: true }; chunks.push(c); }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { return {}; }
 }
 
@@ -30,4 +33,10 @@ export async function fetchText(url, ms = 8000) {
     if (e.name === 'TimeoutError' || e.name === 'AbortError') return { ok: false, reason: '시간 초과', detail: `${ms / 1000}초 안에 응답 없음` };
     return { ok: false, reason: '오류', detail: e.message };
   }
+}
+
+// 횟수 제한·본문 크기 검사 결과를 같은 꼴의 오류로 돌려준다
+export function reject(res, status, error, extra = {}) {
+  if (extra.retryAfter) res.setHeader('Retry-After', String(extra.retryAfter));
+  send(res, status, { ok: false, error, ...extra });
 }

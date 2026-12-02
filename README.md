@@ -80,6 +80,16 @@ LAWMAKING_OC=
 DATA_GO_KR_KEY=
 ```
 
+## 시험
+
+```bash
+npm test                 # 핵심 규칙 자동 시험(추가 패키지 없음)
+npm run check            # 문법 검사
+cd tools/qa && npm i && node e2e.mjs http://localhost:3000   # 브라우저 시나리오(Chrome 필요)
+```
+
+보안 헤더(CSP 등)는 `vercel.json`에 있고, 로컬 서버도 같은 헤더를 붙입니다. 운영 점검 결과와 인수인계 사항은 [docs/개발자_인수인계.md](docs/개발자_인수인계.md)에 있습니다.
+
 ## 폴더 구성
 
 ```
@@ -87,7 +97,9 @@ public/            이용자가 보는 화면(index·status·officer·admin, ass
 api/               서버 코드(classify·law·lawmaking·trend·info·status, _lib/, _data/)
 docs/답변참고문서/   AI가 근거로 쓰는 법령·조례·안내 문서
 docs/images/       README용 설계도 이미지
-server.js          로컬 실행(public + /api)
+tests/             핵심 규칙 자동 시험(npm test)
+tools/qa/          브라우저 점검·시나리오 시험
+server.js          로컬 실행(public + /api, vercel.json 헤더 적용)
 vercel.json        배포 설정(includeFiles: docs/답변참고문서, api/_data)
 ```
 

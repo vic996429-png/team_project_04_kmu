@@ -27,10 +27,10 @@
     panel.id = 'ask-panel'; panel.className = 'ask'; panel.hidden = true;
     panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-labelledby', 'ask-title');
     panel.innerHTML = `
-      <header class="ask__head">
+      <div class="ask__head">
         <div><h2 id="ask-title">물어보기</h2><p>참고 문서(법령·조례·운영 기준)에 있는 내용으로만 답해요.</p></div>
         <button type="button" class="ask__close" aria-label="물어보기 닫기">×</button>
-      </header>
+      </div>
       <div class="ask__log" id="ask-log" aria-live="polite">
         <div class="ask__msg ask__msg--bot"><p>궁금한 점을 적거나 아래 질문을 눌러 보세요. 답마다 근거 문서를 붙여 드려요.</p></div>
         <div class="ask__chips" id="ask-chips">${SUGGEST.map((q) => `<button type="button" class="ask__chip">${esc(q)}</button>`).join('')}</div>

@@ -36,7 +36,7 @@
 /* 판단 이유 vs 정상 가능성 — 같은 크기로 나란히(자동화 편향 줄이기, 기획서 4.3) */
 .versus { display: grid; grid-template-columns: 1fr 1fr; gap: var(--x2); }
 .versus > div { padding: var(--x3) var(--x4); border-radius: var(--r3); background: var(--bg-layer-fill); }
-.versus h4 { margin: 0 0 var(--x1_5); font: var(--t3); font-weight: 700; color: var(--fg-neutral-subtle); }
+.versus .versus__h { margin: 0 0 var(--x1_5); font: var(--t3); font-weight: 700; color: var(--fg-neutral-subtle); }
 .versus p { margin: 0; font: var(--t4); line-height: 1.6; }
 
 .path { display: grid; gap: var(--x2); font: var(--t3); }
@@ -111,7 +111,7 @@
 /* 확정 이후 처리 단계 */
 .esc { display: grid; gap: var(--x3); padding: var(--x4); border-radius: var(--r3); background: var(--bg-layer-fill); box-shadow: inset 3px 0 0 var(--stroke-brand); }
 .esc__head { display: grid; gap: var(--x1); }
-.esc__head h4 { margin: 0; font: var(--t5); font-weight: 800; color: var(--fg-neutral); }
+.esc .esc__title { margin: 0; font: var(--t5); font-weight: 800; color: var(--fg-neutral); }
 .esc__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--x2); }
 .esc__step { display: grid; grid-template-columns: 28px 1fr; gap: var(--x2); align-items: start; font: var(--t3); color: var(--fg-neutral-muted); }
 .esc__step b { display: block; font: var(--t4); font-weight: 700; color: var(--fg-neutral); }

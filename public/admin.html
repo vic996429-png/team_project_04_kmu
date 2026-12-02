@@ -4,6 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>관리·감독 · 성북 안심 민원 필터</title>
+  <meta name="description" content="관리·감독 화면 — 분류 현황, 판단 이력, AI 표시 중지, 연결 상태(시제품).">
+  <meta name="theme-color" content="#103e89">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="관리·감독 · 성북 안심 민원 필터">
+  <meta property="og:description" content="관리·감독 화면 — 분류 현황, 판단 이력, AI 표시 중지, 연결 상태(시제품).">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/app.css">
   <script src="/assets/common.js"></script>
   <link rel="stylesheet" href="/assets/ask.css">
@@ -66,7 +73,7 @@
       <section class="card" aria-labelledby="log-title">
         <h2 id="log-title">판단 이력</h2>
         <p class="small muted">기록은 추가만 되고 고칠 수 없어요. 입력은 개인정보를 가린 글만 남깁니다. <span id="integrity"></span></p>
-        <div class="table-wrap"><table>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="판단 이력 표 (가로로 움직일 수 있음)"><table>
           <thead><tr><th>시각</th><th>접수번호</th><th>AI 단계</th><th>최종 단계</th><th>처리</th><th>사유</th><th>AI</th></tr></thead>
           <tbody id="log"></tbody>
         </table></div>

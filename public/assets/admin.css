@@ -47,10 +47,11 @@
 .admin__side .notice-card { padding: var(--x3); border-radius: var(--r2); background: var(--bg-layer-fill); font: var(--t3); display: grid; gap: var(--x1); margin-bottom: var(--x2); }
 .admin__side .btn { margin-top: var(--x6, 28px); }
 .kw { margin: 0; padding-left: var(--x5); display: grid; gap: var(--x1); font: var(--t4); }
-@media (max-width: 1199px) { .admin__grid { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1199px) { .admin__grid { grid-template-columns: minmax(0, 1fr); } .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .admin__head { flex-direction: column; } }
 
 .conn { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--x1_5); font: var(--t3); }
 .conn li { display: flex; gap: var(--x2); align-items: baseline; }
 .conn__dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--gray-600); transform: translateY(-1px); }
 .conn__dot.is-on { background: var(--fg-positive); }
+.admin__side a, .admin__side .notice-card { overflow-wrap: anywhere; }

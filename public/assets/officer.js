@@ -99,8 +99,8 @@ function renderDetail() {
     ${c.summary ? `<div class="blk"><div class="blk__top"><span>핵심 요약</span><span>${c.aiGenerated ? 'AI가 만든 문장' : '가상 예시'}</span></div><p class="summary">${taped(c.summary)}</p></div>` : ''}
 
     ${c.stage ? `<div class="versus">
-      <div><h4>AI 판단 이유${c.stage ? ` · ${esc(c.stage)}` : ''}</h4><p>${esc(c.reason || '—')}</p></div>
-      <div><h4>정상 민원일 수 있는 근거</h4><p>${esc(c.normalReason || '—')}</p></div>
+      <div><h3 class="versus__h">AI 판단 이유${c.stage ? ` · ${esc(c.stage)}` : ''}</h3><p>${esc(c.reason || '—')}</p></div>
+      <div><h3 class="versus__h">정상 민원일 수 있는 근거</h3><p>${esc(c.normalReason || '—')}</p></div>
     </div>` : ''}
 
     <p class="d-foot small muted">1차 표현 목록: ${c.lexiconStage ? esc(c.lexiconStage) : '—'}${c.provider && !c.demo ? ` · 2차 AI: ${esc(c.provider)} · ${esc(c.model)}` : ''}</p>
@@ -283,7 +283,7 @@ function escalationHtml(c) {
   const next = lv === 1 ? l2 : lv === 2 ? l3 : lv === 3 ? l4Gate : '<p class="small">4단계까지 기록했습니다. 이후 결정은 기관장 몫이며, 결과는 이 서비스 밖에서 처리됩니다.</p>';
 
   return `<div class="esc" aria-labelledby="esc-t">
-    <div class="esc__head"><h4 id="esc-t">확정 이후 처리 단계</h4><span class="small muted">단계마다 사람이 정해요. 시스템은 기록하고 근거를 묶어 줄 뿐, 고발·제재·이용 제한을 하지 않아요.</span></div>
+    <div class="esc__head"><h3 class="esc__title" id="esc-t">확정 이후 처리 단계</h3><span class="small muted">단계마다 사람이 정해요. 시스템은 기록하고 근거를 묶어 줄 뿐, 고발·제재·이용 제한을 하지 않아요.</span></div>
     <ol class="esc__steps">${steps}</ol>
     <p class="small muted esc__ob">소명: ${esc(ob.text)}</p>
     ${next}
@@ -331,7 +331,8 @@ function bindEscalation(c, box) {
   $('#bundle-dl', box)?.addEventListener('click', () => {
     const blob = new Blob([$('#bundle-text', box).textContent], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `근거묶음_${c.id}.txt`; a.click();
+    a.href = URL.createObjectURL(blob); a.download = `evidence_${c.id}.txt`; a.hidden = true;
+    document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 }
