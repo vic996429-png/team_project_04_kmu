@@ -6,6 +6,8 @@
   <title>홈 · 성북 안심 민원 필터</title>
   <link rel="stylesheet" href="/assets/app.css">
   <script src="/assets/common.js"></script>
+  <link rel="stylesheet" href="/assets/ask.css">
+  <script src="/assets/ask.js" defer></script>
   <link rel="stylesheet" href="/assets/citizen.css">
   <link rel="stylesheet" href="/assets/home.css">
 </head>
@@ -45,8 +47,17 @@
       </ol>
     </section>
 
+    <section class="home__sec" aria-labelledby="h1b-start">
+      <h2 id="h1b-start">2. 처음이라면 이 순서로 눌러 보세요</h2>
+      <ol class="roles">
+        <li><a class="roles__card" href="/write"><span class="roles__n">1</span><b>민원인 · 민원 쓰기</b><span>시연 예시를 눌러 글을 채우고 제출해 보세요. AI가 표현을 확인해요.</span></a></li>
+        <li><a class="roles__card" href="/officer"><span class="roles__n">2</span><b>담당 공무원 · 현황판</b><span>방금 낸 글이 정상·검토필요·차단후보로 나뉘어 보여요. 단계를 확정해 보세요.</span></a></li>
+        <li><a class="roles__card" href="/admin"><span class="roles__n">3</span><b>관리자 · 관리·감독</b><span>판단 변경률과 판단 이력, AI 표시 중지, 연결 상태를 확인해요.</span></a></li>
+      </ol>
+    </section>
+
     <section class="home__sec" aria-labelledby="h2-not">
-      <h2 id="h2-not">2. 이 서비스가 하지 않는 일</h2>
+      <h2 id="h2-not">3. 이 서비스가 하지 않는 일</h2>
       <div class="card">
         <ul class="home__list">
           <li>접수를 거부하거나 글을 삭제하지 않아요</li>
@@ -54,6 +65,17 @@
           <li>제출 횟수 · 시간대 · IP로 글을 가려내지 않아요</li>
           <li>특정 민원인을 목록으로 만들거나 제재하지 않아요</li>
         </ul>
+      </div>
+    </section>
+
+    <section class="home__sec" aria-labelledby="h3-ask">
+      <h2 id="h3-ask">4. 궁금한 점은 물어보세요</h2>
+      <p>오른쪽 아래 「물어보기」는 성북구 조례, 「민원 처리에 관한 법률」, 서비스 운영 기준 같은 참고 문서에 있는 내용으로만 답하고, 답마다 근거 문서를 붙여요.</p>
+      <div class="home__ask">
+        <button type="button" class="ask__chip" data-ask="차단후보로 표시되면 그대로 제출할 수 있나요?">차단후보로 표시되면 그대로 제출할 수 있나요?</button>
+        <button type="button" class="ask__chip" data-ask="구청을 강하게 비판해도 걸리나요?">구청을 강하게 비판해도 걸리나요?</button>
+        <button type="button" class="ask__chip" data-ask="차단이 확정되면 이의를 제기할 수 있나요?">차단이 확정되면 이의를 제기할 수 있나요?</button>
+        <button type="button" class="ask__chip" data-ask="담당 공무원은 어떻게 보호받나요?">담당 공무원은 어떻게 보호받나요?</button>
       </div>
     </section>
 

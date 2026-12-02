@@ -1,6 +1,7 @@
 // GET /api/trend → 국민권익위원회 민원빅데이터 분석정보(공공데이터포털) — 관리자 화면 「민원 키워드 동향」
 // 공공데이터포털 키는 Encoding · Decoding 어느 쪽을 넣어도 동작한다.
 import { fetchText, send } from './_lib/http.js';
+import { env } from './_lib/env.js';
 
 export const DATA_KEY_ENV = 'DATA_GO_KR_KEY';
 const BASE = 'https://apis.data.go.kr/1140100/minAnalsInfoView6';
@@ -31,7 +32,7 @@ const DEMO = {
 function ymd(d) { return d.toISOString().slice(0, 10).replace(/-/g, ''); }
 
 export default async function handler(req, res) {
-  const key = (process.env[DATA_KEY_ENV] || '').trim();
+  const key = env(DATA_KEY_ENV);
   if (!key) return send(res, 200, { ok: false, live: false, reason: '키 비어 있음', demo: DEMO });
   if (!OPERATION) return send(res, 200, { ok: false, live: false, reason: '요청 주소 확인 필요', detail: '오퍼레이션 이름 미입력', demo: DEMO });
   const to = new Date();

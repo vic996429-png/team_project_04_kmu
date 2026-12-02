@@ -1,6 +1,7 @@
 // GET /api/lawmaking?q=민원 → 국민참여입법센터 「진행 중인 입법예고」 목록 (LAWMAKING_OC)
 // 요청 형식: https://www.lawmaking.go.kr/rest/ogLmPp.xml?OC=...&diff=0&lsNm=...  (diff 0 = 진행)
 import { fetchText, query, send } from './_lib/http.js';
+import { env } from './_lib/env.js';
 
 const FIELDS = ['ogLmPpSeq', 'lsNm', 'lsClsNm', 'asndOfiNm', 'pntcNo', 'pntcDt', 'stYd', 'edYd', 'readCnt'];
 
@@ -31,7 +32,7 @@ function parseXml(xml) {
 
 export default async function handler(req, res) {
   const q = query(req).get('q') || '민원';
-  const oc = (process.env.LAWMAKING_OC || '').trim();
+  const oc = env('LAWMAKING_OC');
   if (!oc) return send(res, 200, { ok: false, live: false, reason: '키 비어 있음', q, demo: DEMO });
   const url = `https://www.lawmaking.go.kr/rest/ogLmPp.xml?OC=${encodeURIComponent(oc)}&diff=0&lsNm=${encodeURIComponent(q)}`;
   const r = await fetchText(url);

@@ -11,3 +11,13 @@
 .home__notices { display: grid; gap: var(--x3); margin-top: var(--x6, 28px); }
 .home__cta { margin: var(--x5) 0 0; text-align: center; }
 @media (max-width: 767px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.home__ask { display: flex; flex-wrap: wrap; gap: var(--x2); margin-top: var(--x3); }
+.home__ask .ask__chip { font: var(--t4); padding: var(--x2) var(--x4); }
+.roles { list-style: none; margin: var(--x3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--x3); }
+.roles__card { height: 100%; display: grid; align-content: start; gap: var(--x1_5); padding: var(--x4); border-radius: var(--r4); background: var(--bg-layer-default); box-shadow: 0 0 0 1px var(--stroke-neutral-subtle); color: var(--fg-neutral); text-decoration: none; font: var(--t4); transition: box-shadow var(--d3) var(--ease); }
+.roles__card:hover { box-shadow: 0 0 0 2px var(--stroke-brand); }
+.roles__card:focus-visible { outline: 2px solid var(--stroke-focus-ring); outline-offset: 2px; }
+.roles__card b { font: var(--t5); font-weight: 700; }
+.roles__card span:last-child { color: var(--fg-neutral-subtle); }
+.roles__n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--bg-brand-solid); color: var(--fg-on-brand); font-weight: 800; }
+@media (max-width: 767px) { .roles { grid-template-columns: 1fr; } }

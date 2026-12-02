@@ -1,6 +1,7 @@
 // GET /api/status → 키 이름별 「값 있음 / 비어 있음」만 알려 준다. 키 값은 절대 내보내지 않는다.
 import { send } from './_lib/http.js';
 import { DATA_KEY_ENV } from './trend.js';
+import { readEnv } from './_lib/env.js';
 
 const KEYS = [
   { env: 'CLAUDE_API_KEY', use: 'AI 1순위(Claude)' },
@@ -12,5 +13,6 @@ const KEYS = [
 ];
 
 export default function handler(req, res) {
-  send(res, 200, { keys: KEYS.map((k) => ({ ...k, set: Boolean((process.env[k.env] || '').trim()) })) });
+  // from: 실제로 값을 읽은 환경변수 이름(값은 내보내지 않음)
+  send(res, 200, { keys: KEYS.map((k) => { const r = readEnv(k.env); return { ...k, set: Boolean(r.value), from: r.from }; }) });
 }

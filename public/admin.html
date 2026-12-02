@@ -6,6 +6,8 @@
   <title>관리·감독 · 성북 안심 민원 필터</title>
   <link rel="stylesheet" href="/assets/app.css">
   <script src="/assets/common.js"></script>
+  <link rel="stylesheet" href="/assets/ask.css">
+  <script src="/assets/ask.js" defer></script>
   <link rel="stylesheet" href="/assets/admin.css">
 </head>
 <body>
@@ -75,6 +77,9 @@
         <div id="lawmaking"><div class="skel"></div></div>
         <h2 class="admin__sub">민원 키워드 (공공데이터)</h2>
         <div id="trend"><div class="skel"></div><div class="skel"></div></div>
+        <h2 class="admin__sub">연결 상태</h2>
+        <p class="small muted">키 이름별로 값이 있는지만 보여요. 키 값은 화면에 나오지 않아요.</p>
+        <ul class="conn" id="conn"><li class="skel"></li></ul>
         <button class="btn btn--ghost" id="reset" type="button">시연 데이터 처음으로 되돌리기</button>
       </aside>
     </div>

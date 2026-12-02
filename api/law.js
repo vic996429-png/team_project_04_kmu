@@ -4,6 +4,7 @@
 // GET /api/law?law=minwon&view=article&article=제4조 → 조문 본문
 // LAW_OC(국가법령정보 공동활용 OC)로 실시간 조회, 실패하면 이유와 함께 docs/답변참고문서 내용을 「시연 값」으로 돌려준다.
 import { fetchText, query, send } from './_lib/http.js';
+import { env } from './_lib/env.js';
 import { getArticle, getSection, readDoc } from './_lib/docs.js';
 
 const DRF = 'https://www.law.go.kr/DRF';
@@ -56,7 +57,7 @@ const asArray = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 const fmtDate = (d) => (/^\d{8}$/.test(String(d)) ? `${String(d).slice(0, 4)}.${String(d).slice(4, 6)}.${String(d).slice(6)}.` : d || '');
 
 async function drf(path, params) {
-  const oc = (process.env.LAW_OC || '').trim();
+  const oc = env('LAW_OC');
   if (!oc) return { ok: false, reason: '키 비어 있음' };
   const qs = Object.entries({ OC: oc, type: 'JSON', ...params }).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
   const r = await fetchText(`${DRF}/${path}?${qs}`);

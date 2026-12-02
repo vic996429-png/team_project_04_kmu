@@ -102,6 +102,15 @@ async function renderTrend() {
   }
 }
 
+async function renderConn() {
+  try {
+    const r = await api('/api/status');
+    $('#conn').innerHTML = r.keys.map((k) => `<li><span class="conn__dot ${k.set ? 'is-on' : ''}" aria-hidden="true"></span><span><b>${esc(k.use)}</b><span class="muted small"> ${k.set ? `연결됨${k.from && k.from !== k.env ? ` (등록 이름: ${esc(k.from)})` : ''}` : '키 비어 있음 → 시연 값'}</span></span></li>`).join('');
+  } catch (e) {
+    $('#conn').innerHTML = `<li class="err">불러오지 못했습니다: ${esc(e.message)}</li>`;
+  }
+}
+
 $('#reset').addEventListener('click', () => {
   if (!confirm('이 브라우저의 민원 목록을 가상 예시 10건으로 되돌릴까요? 판단 이력은 지우지 않습니다.')) return;
   seedIfEmpty(true);
@@ -113,4 +122,5 @@ function renderAll() { renderSwitch(); renderStats(); renderLog(); }
 renderAll();
 renderLawmaking();
 renderTrend();
+renderConn();
 window.addEventListener('storage', renderAll);

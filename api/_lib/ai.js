@@ -2,6 +2,7 @@
 // 앞이 실패하면(키 비어 있음 · 오류 · 시간 초과) 다음으로 넘어가고, 누가 답했는지와 실패 이유를 함께 돌려준다.
 // 모델 이름은 코드에 박지 않고, 키로 모델 목록을 조회해 고른다(404 → 모델 이름부터 의심 → 목록 다시 조회).
 import Anthropic from '@anthropic-ai/sdk';
+import { env } from './env.js';
 
 export const TIMEOUT_MS = 15000; // 공급자별 시간 초과 [팀 설계안]
 
@@ -196,7 +197,7 @@ export function extractJson(text) {
 export async function callAI(system, user, validate = (x) => x) {
   const tried = [];
   for (const p of PROVIDERS) {
-    const key = (process.env[p.env] || '').trim();
+    const key = env(p.env);
     if (!key) { tried.push({ provider: p.name, ok: false, reason: '키 비어 있음' }); continue; }
     const t0 = Date.now();
     try {
