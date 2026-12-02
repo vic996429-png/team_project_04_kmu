@@ -128,6 +128,35 @@ export function addObjection(id, text) {
   return c;
 }
 
+// ── 확정 이후 처리 단계(차단후보 확정 뒤) ─────────────
+// 1 확정 → 2 담당자 보호(성북구 보호 조례 제6~8조) → 3 기관 대응(시행령 제4조①4호) → 4 기관장 고발 검토(시행령 제4조①5의2호)
+// 시스템은 단계를 「기록하고 근거를 묶어 줄」 뿐 실행·제재하지 않는다. 각 단계는 사람이 정한다(R4).
+export const ESC_STEPS = [
+  { level: 1, name: '확정', who: '담당자', basis: '기획안 4.3' },
+  { level: 2, name: '담당자 보호 지원', who: '담당자 신청 · 부서장 결정', basis: '성북구 보호 조례 제6·7·8조' },
+  { level: 3, name: '기관 대응으로 넘김', who: '부서 관리자', basis: '민원처리법 시행령 제4조제1항제4호 · 행안부·권익위 「기관 책임 대응」' },
+  { level: 4, name: '고발 검토 요청', who: '기관장', basis: '민원처리법 시행령 제4조제1항제5호의2 · 성북구 보호 조례 제6조제1항제2호' },
+];
+export function escalate(id, level, detail = {}) {
+  const list = getComplaints();
+  const c = list.find((x) => x.id === id);
+  if (!c) return null;
+  const step = ESC_STEPS.find((s) => s.level === level);
+  c.escalation = [...(c.escalation || []), { level, at: new Date().toISOString(), ...detail }];
+  write(K.list, list);
+  appendLog({ complaintId: id, actor: step?.who || '담당자', action: `처리 단계 ${level} · ${step?.name || ''}`, reason: detail.reason || null });
+  return c;
+}
+export function markObjection(id, how) {
+  const list = getComplaints();
+  const c = list.find((x) => x.id === id);
+  if (!c) return null;
+  c.objectionClosed = { at: new Date().toISOString(), how };
+  write(K.list, list);
+  appendLog({ complaintId: id, actor: '담당자', action: how });
+  return c;
+}
+
 // 처리 기한: 접수일 다음 날부터 주말을 뺀 n일째(공휴일은 반영하지 않음)
 export function dueDate(iso, days = 7) {
   const d = new Date(iso);

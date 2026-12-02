@@ -107,3 +107,23 @@
 #reveal { background: var(--bg-neutral-weak); color: var(--fg-neutral); }
 
 @media (max-width: 1199px) { .board { grid-template-columns: minmax(0, 1fr); } }
+
+/* 확정 이후 처리 단계 */
+.esc { display: grid; gap: var(--x3); padding: var(--x4); border-radius: var(--r3); background: var(--bg-layer-fill); box-shadow: inset 3px 0 0 var(--stroke-brand); }
+.esc__head { display: grid; gap: var(--x1); }
+.esc__head h4 { margin: 0; font: var(--t5); font-weight: 800; color: var(--fg-neutral); }
+.esc__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--x2); }
+.esc__step { display: grid; grid-template-columns: 28px 1fr; gap: var(--x2); align-items: start; font: var(--t3); color: var(--fg-neutral-muted); }
+.esc__step b { display: block; font: var(--t4); font-weight: 700; color: var(--fg-neutral); }
+.esc__who, .esc__rec { display: block; font: var(--t2); }
+.esc__rec { color: var(--fg-positive-contrast); margin-top: 2px; }
+.esc__n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--bg-layer-default); box-shadow: inset 0 0 0 1px var(--stroke-neutral-weak); font-weight: 800; color: var(--fg-neutral-subtle); }
+.esc__step.is-done .esc__n { background: var(--fg-positive); color: #fff; box-shadow: none; }
+.esc__step.is-next .esc__n { background: var(--bg-brand-solid); color: var(--fg-on-brand); box-shadow: none; }
+.esc__ob { margin: 0; }
+.esc__form, .esc__gate { display: grid; gap: var(--x2); padding: var(--x3); border-radius: var(--r2); background: var(--bg-layer-default); box-shadow: 0 0 0 1px var(--stroke-neutral-subtle); font: var(--t3); }
+.esc__gate { box-shadow: 0 0 0 1px var(--stroke-warning-weak); background: var(--bg-warning-weak); color: var(--fg-warning-contrast); }
+.esc .checks { border: 0; margin: 0; padding: 0; display: grid; gap: var(--x1); }
+.esc label.check, .esc .checks label { display: flex; gap: var(--x2); align-items: flex-start; font: var(--t3); }
+.esc__bundle summary { cursor: pointer; font: var(--t3); font-weight: 700; color: var(--fg-brand-text); }
+.esc__bundle pre { white-space: pre-wrap; max-height: 280px; overflow: auto; padding: var(--x3); border-radius: var(--r2); background: var(--bg-layer-default); font: var(--t2); font-family: var(--mono); }

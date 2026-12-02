@@ -3,6 +3,7 @@
 import {
   dueDate, STAGES, CHANGE_REASONS, api, appendLog, decide, effectiveStage, esc, fmt, getComplaints, getComplaint,
   highlight, isManual, isOpenByDefault, safeTitleOf, seedIfEmpty, snackbar, stageBadge, taped,
+  ESC_STEPS, escalate, markObjection, getLog,
 } from './store.js';
 
 seedIfEmpty();
@@ -138,7 +139,7 @@ function renderDetail() {
     <div class="d-sec decide">
       <h3>담당자 판단</h3>
       ${c.officerStage ? `<p class="small">${fmt(c.decidedAt)}에 <b>${esc(c.officerStage)}</b>(으)로 ${c.officerStage === c.stage ? '확정' : '변경'}함${c.officerReason ? ` — ${esc(c.officerReason)}` : ''}</p>` : ''}
-      ${eff === '차단후보' && c.officerStage ? `<div class="notice-card"><b>민원인 안내</b><span>표현을 가린 상태를 유지한다는 이유를 알리고, 7일 이내 소명 의견을 받을 수 있습니다 [팀 설계안]. 접수 거부·삭제는 하지 않습니다.</span></div>` : ''}
+      ${eff === '차단후보' && c.officerStage ? escalationHtml(c) : ''}
       ${c.objections?.length ? `<div class="notice-card"><b>민원인 소명 의견 — 다시 검토 필요</b>${c.objections.map((o) => `<span>${fmt(o.at)} · ${esc(o.text)}</span>`).join('')}</div>` : ''}
       <div class="row">
         ${c.stage ? `<button class="btn btn--dark" id="confirm" type="button">${esc(c.stage)}(으)로 확정</button>` : ''}
@@ -165,6 +166,7 @@ function renderDetail() {
     appendLog({ complaintId: c.id, actor: '담당자', action: '원문 보기', aiStage: c.stage ?? null });
     $('#re-veil', box).addEventListener('click', () => { renderDetail(); $('#reveal', box)?.focus(); });
   });
+  bindEscalation(c, box);
   $('#confirm', box)?.addEventListener('click', () => { decide(c.id, c.stage, null); snackbar(`${c.stage}(으)로 확정했습니다.`); refresh(); });
   $('#change', box).addEventListener('click', () => { $('#change-form', box).hidden = false; });
   $('#cancel', box).addEventListener('click', () => { $('#change-form', box).hidden = true; });
@@ -176,6 +178,161 @@ function renderDetail() {
     decide(c.id, stage, reason);
     snackbar(stage === c.stage ? `${stage}(으)로 확정했습니다.` : `${stage}(으)로 변경했습니다.`);
     refresh();
+  });
+}
+
+// ── 확정 이후 처리 단계 ─────────────────────────────
+// 소명 기한(7일, [팀 설계안])이 지나거나 소명 검토가 끝나야 4단계를 열 수 있다 — 오분류가 고발로 이어지는 것을 막는다
+const CONDUCTS = [
+  '폭행·상해를 예고하거나 흉기 등 위험한 물건을 언급한 위협 (시행령 제4조①3호 가·나, 조례 제2조2호 가·다)',
+  '성적 수치심을 주는 표현·성희롱 (조례 제2조2호 나)',
+  '경멸적 표현으로 반복해 모욕 (조례 제2조2호 다)',
+  '그 밖에 형사처벌 규정 위반이 의심되는 행위',
+];
+const L3_ACTIONS = ['담당자 분리(다른 담당자 배정)', '해당 민원 업무 일시 중단', '갈등조정 창구로 넘김'];
+const L2_ITEMS = ['심리상담', '법률상담', '피해 치유를 위한 휴식 시간(부서장 즉시 결정 가능)', '의료비'];
+
+function escLevel(c) { return Math.max(1, ...(c.escalation || []).map((e) => e.level)); }
+function objectionState(c) {
+  if (c.objectionClosed) return { done: true, text: `${fmt(c.objectionClosed.at)} · ${c.objectionClosed.how}` };
+  const due = dueDate(c.decidedAt);
+  const days = Math.ceil((due.setHours(23, 59, 59) - Date.now()) / 864e5);
+  if (days < 0) return { done: true, text: '소명 기한이 지났습니다' };
+  return { done: false, days, text: c.objections?.length ? '소명 의견이 들어와 다시 검토해야 합니다' : `소명 기한까지 D-${days} (주말 제외 7일, [팀 설계안])` };
+}
+
+function bundleText(c) {
+  const log = getLog().filter((r) => r.complaintId === c.id);
+  const L = [];
+  L.push('[성북 안심 민원 필터] 근거 묶음 — 시제품(가상 민원)');
+  L.push(`만든 시각: ${new Date().toLocaleString('ko-KR')}`);
+  L.push('');
+  L.push(`접수번호: ${c.id}`);
+  L.push(`접수 시각: ${fmt(c.createdAt)} · 분야: ${c.category || '-'}`);
+  L.push(`AI 단계: ${c.stage || '-'} (1차 표현 목록 ${c.lexiconStage || '-'} / 2차 AI ${c.aiStage || '-'})`);
+  L.push(`AI 판단 이유: ${c.reason || '-'}`);
+  L.push(`정상 민원일 수 있는 근거: ${c.normalReason || '-'}`);
+  L.push(`담당자 확정: ${fmt(c.decidedAt)} · ${c.officerStage}${c.officerReason ? ` (${c.officerReason})` : ''}`);
+  if (c.basis?.length) L.push(`판단 근거 조문: ${c.basis.map((b) => `${b.doc} ${b.article}`).join(', ')}`);
+  L.push('');
+  L.push('■ 민원 요지(AI 요약)');
+  L.push(c.summary || '-');
+  L.push('');
+  L.push('■ 개인정보를 가린 글(공격적 표현 포함 — 열람 기록이 남음)');
+  L.push(c.masked || c.original || '-');
+  L.push('');
+  L.push('■ 소명');
+  L.push(c.objections?.length ? c.objections.map((o) => `${fmt(o.at)} · ${o.text}`).join('\n') : '제출된 소명 의견 없음');
+  L.push(objectionState(c).text);
+  L.push('');
+  L.push('■ 처리 단계 기록');
+  for (const e of c.escalation || []) {
+    const st = ESC_STEPS.find((x) => x.level === e.level);
+    L.push(`${fmt(e.at)} · ${e.level}단계 ${st?.name} (${st?.who}) — ${e.reason || ''}`);
+  }
+  L.push('');
+  L.push('■ 판단 이력(덧붙이기 전용, 지문)');
+  for (const r of log) L.push(`#${r.seq} ${fmt(r.at)} ${r.actor || ''} ${r.action}${r.reason ? ` — ${r.reason}` : ''} [${r.hash}]`);
+  L.push('');
+  L.push('※ 이 묶음은 사람의 판단을 돕는 기록일 뿐이며, 이 서비스는 고발·제재·이용 제한을 직접 하지 않습니다.');
+  L.push('※ 원문·기록의 보유 기간과 수사기관 제출 방식은 법무·정보보호 검토가 필요합니다 [확인 필요].');
+  return L.join('\n');
+}
+
+function escalationHtml(c) {
+  const lv = escLevel(c);
+  const ob = objectionState(c);
+  const steps = ESC_STEPS.map((st) => {
+    const rec = (c.escalation || []).filter((e) => e.level === st.level).at(-1);
+    const done = st.level === 1 || !!rec;
+    return `<li class="esc__step ${done ? 'is-done' : ''} ${st.level === lv + 1 ? 'is-next' : ''}">
+      <span class="esc__n" aria-hidden="true">${done ? '✓' : st.level}</span>
+      <div><b>${st.level}. ${st.name}</b><span class="esc__who">${esc(st.who)} · ${esc(st.basis)}</span>
+      ${st.level === 1 ? `<span class="esc__rec">${fmt(c.decidedAt)} · 표현을 가린 채 처리, 처리 기한은 그대로, 민원인에게 이유 안내·소명 기회</span>` : ''}
+      ${rec ? `<span class="esc__rec">${fmt(rec.at)} · ${esc(rec.reason || '')}</span>` : ''}</div>
+    </li>`;
+  }).join('');
+
+  const l2 = `<form class="esc__form" id="esc2"><b>2단계 · 보호 지원 신청</b>
+      <span class="small muted">조례 제7조 신청서에 붙일 근거 묶음을 함께 만듭니다. 휴식 시간은 부서장이 신청 없이 바로 정할 수 있어요(제8조②).</span>
+      <fieldset class="checks"><legend class="sr-only">지원 항목</legend>${L2_ITEMS.map((t) => `<label><input type="checkbox" name="l2" value="${esc(t)}">${esc(t)}</label>`).join('')}</fieldset>
+      <span class="err" id="esc2-err" role="alert"></span>
+      <div class="row"><button class="btn btn--dark btn--sm" type="submit">보호 지원 신청 기록</button></div></form>`;
+
+  const l3 = `<form class="esc__form" id="esc3"><b>3단계 · 기관 대응으로 넘기기</b>
+      <span class="small muted">담당자 개인이 아니라 기관이 대응합니다. 부서 관리자가 정합니다.</span>
+      <label class="small" for="esc3-act">조치</label>
+      <select class="select select--sm" id="esc3-act">${L3_ACTIONS.map((t) => `<option>${esc(t)}</option>`).join('')}</select>
+      <label class="check"><input type="checkbox" id="esc3-ok">부서 관리자가 확인했습니다(시제품: 확인 기록만 남김)</label>
+      <span class="err" id="esc3-err" role="alert"></span>
+      <div class="row"><button class="btn btn--dark btn--sm" type="submit">기관 대응으로 넘김 기록</button></div></form>`;
+
+  const l4Gate = !ob.done
+    ? `<div class="esc__gate"><b>4단계는 아직 열 수 없어요</b><span>${esc(ob.text)}. 소명이 끝나기 전에 고발 검토로 넘기면, AI·담당자의 오분류가 바로 법적 대응으로 이어질 수 있습니다.</span>
+        <div class="row">${c.objections?.length ? '<button class="btn btn--sm" type="button" id="ob-review">소명 검토 완료 — 가림 유지</button>' : ''}
+        <button class="btn btn--sm btn--ghost" type="button" id="ob-demo">시연: 소명 기한이 지난 것으로 보기</button></div></div>`
+    : `<form class="esc__form" id="esc4"><b>4단계 · 기관장 고발 검토 요청</b>
+      <span class="small muted">형사처벌 대상이 의심될 때만 씁니다. 고발 여부는 기관장이 정하고, 이 시스템은 요청과 근거만 기록합니다.</span>
+      <label class="small" for="esc4-type">해당 행위</label>
+      <select class="select select--sm" id="esc4-type"><option value="">고르세요</option>${CONDUCTS.map((t) => `<option>${esc(t)}</option>`).join('')}</select>
+      <label class="check"><input type="checkbox" id="esc4-ok1">원문을 열어, 정당한 비판·징계 청구 같은 권리 행사가 아님을 확인했습니다</label>
+      <label class="check"><input type="checkbox" id="esc4-ok2">부서 관리자와 2인이 함께 확인했습니다</label>
+      <span class="err" id="esc4-err" role="alert"></span>
+      <div class="row"><button class="btn btn--dark btn--sm" type="submit">고발 검토 요청 기록</button></div></form>`;
+
+  const next = lv === 1 ? l2 : lv === 2 ? l3 : lv === 3 ? l4Gate : '<p class="small">4단계까지 기록했습니다. 이후 결정은 기관장 몫이며, 결과는 이 서비스 밖에서 처리됩니다.</p>';
+
+  return `<div class="esc" aria-labelledby="esc-t">
+    <div class="esc__head"><h4 id="esc-t">확정 이후 처리 단계</h4><span class="small muted">단계마다 사람이 정해요. 시스템은 기록하고 근거를 묶어 줄 뿐, 고발·제재·이용 제한을 하지 않아요.</span></div>
+    <ol class="esc__steps">${steps}</ol>
+    <p class="small muted esc__ob">소명: ${esc(ob.text)}</p>
+    ${next}
+    <details class="esc__bundle" id="bundle"><summary>근거 묶음 보기 · 내려받기</summary>
+      <p class="small err">공격적 표현이 들어 있습니다. 열면 판단 이력에 기록됩니다.</p>
+      <pre id="bundle-text"></pre>
+      <div class="row"><button class="btn btn--sm" type="button" id="bundle-copy">복사</button><button class="btn btn--sm" type="button" id="bundle-dl">.txt 내려받기</button></div>
+    </details>
+    <p class="small muted">반복·중복 민원의 종결 처리(민원처리법 제23조)는 이 서비스가 하지 않습니다. 필요하면 담당자가 기존 절차로 처리합니다.</p>
+  </div>`;
+}
+
+function bindEscalation(c, box) {
+  const done = (lv, reason, msg) => { escalate(c.id, lv, { reason }); snackbar(msg); refresh(); };
+  $('#esc2', box)?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const items = [...box.querySelectorAll('input[name=l2]:checked')].map((i) => i.value);
+    if (!items.length) { $('#esc2-err', box).textContent = '지원 항목을 하나 이상 고르세요.'; return; }
+    done(2, `보호 지원 신청: ${items.join(', ')}`, '보호 지원 신청을 기록했습니다.');
+  });
+  $('#esc3', box)?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!$('#esc3-ok', box).checked) { $('#esc3-err', box).textContent = '부서 관리자 확인에 표시해 주세요.'; return; }
+    done(3, `기관 대응: ${$('#esc3-act', box).value}`, '기관 대응으로 넘긴 것을 기록했습니다.');
+  });
+  $('#esc4', box)?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = $('#esc4-type', box).value;
+    const err = !t ? '해당 행위를 고르세요.' : !$('#esc4-ok1', box).checked ? '권리 행사가 아님을 원문으로 확인했는지 표시해 주세요.' : !$('#esc4-ok2', box).checked ? '2인 확인에 표시해 주세요.' : '';
+    if (err) { $('#esc4-err', box).textContent = err; return; }
+    done(4, `고발 검토 요청: ${t}`, '기관장 고발 검토 요청을 기록했습니다.');
+  });
+  $('#ob-review', box)?.addEventListener('click', () => { markObjection(c.id, '소명 검토 완료 — 가림 유지'); snackbar('소명 검토 완료를 기록했습니다.'); refresh(); });
+  $('#ob-demo', box)?.addEventListener('click', () => { markObjection(c.id, '(시연) 소명 기한 경과로 처리'); snackbar('시연용으로 소명 기한이 지난 것으로 기록했습니다.'); refresh(); });
+  const bundle = $('#bundle', box);
+  bundle?.addEventListener('toggle', () => {
+    if (!bundle.open || bundle.dataset.logged) return;
+    bundle.dataset.logged = '1';
+    appendLog({ complaintId: c.id, actor: '담당자', action: '근거 묶음 열람' });
+    $('#bundle-text', box).textContent = bundleText(c);
+  });
+  $('#bundle-copy', box)?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#bundle-text', box).textContent); snackbar('근거 묶음을 복사했습니다.'); } catch { snackbar('복사하지 못했습니다. 직접 선택해 복사해 주세요.'); }
+  });
+  $('#bundle-dl', box)?.addEventListener('click', () => {
+    const blob = new Blob([$('#bundle-text', box).textContent], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `근거묶음_${c.id}.txt`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 }
 
