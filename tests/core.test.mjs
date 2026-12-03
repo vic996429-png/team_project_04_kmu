@@ -113,3 +113,9 @@ test('요청 본문 64KB 초과는 거절', async () => {
   const body = await readJson(mkReq('x'.repeat(70 * 1024)));
   assert.equal(body.__tooLarge, true);
 });
+
+test('물어보기: 중간답변·처리기간 연장 질문은 운영 기준 10장을 찾음', () => {
+  const r = _search('처리가 늦어지면 중간답변을 받을 수 있나요? 연장은 몇 번 되나요');
+  assert.ok(r.topics.includes('Q12'));
+  assert.ok(r.hits.slice(0, 4).some((h) => h.c.heading.includes('중간답변')));
+});

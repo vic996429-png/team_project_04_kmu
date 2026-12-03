@@ -4,6 +4,7 @@ import {
   dueDate, STAGES, CHANGE_REASONS, api, appendLog, decide, effectiveStage, esc, fmt, getComplaints, getComplaint,
   highlight, isManual, isOpenByDefault, safeTitleOf, seedIfEmpty, snackbar, stageBadge, taped,
   ESC_STEPS, escalate, markObjection, getLog,
+  INTERIM_KINDS, EXTEND_REASONS, NOT_EXTEND_REASONS, addInterim, dueOf, originalDue, maxExtendedDue, isoDay,
 } from './store.js';
 
 seedIfEmpty();
@@ -28,7 +29,7 @@ function renderTabs() {
 // 처리 기한까지 남은 날(달력 기준). 이미 확정한 민원은 표시하지 않는다
 function dday(c) {
   if (c.officerStage) return '';
-  const days = Math.ceil((dueDate(c.createdAt).setHours(23, 59, 59) - Date.now()) / 864e5);
+  const days = Math.ceil((new Date(dueOf(c)).setHours(23, 59, 59) - Date.now()) / 864e5);
   if (days < 0) return `<span class="badge badge--block">기한 ${-days}일 지남</span>`;
   if (days <= 2) return `<span class="badge badge--review">기한 D-${days}</span>`;
   return `<span class="badge">기한 D-${days}</span>`;
@@ -155,7 +156,8 @@ function renderDetail() {
         </div>
         <div class="row"><button class="btn btn--dark" type="submit">저장</button><button class="btn" type="button" id="cancel">취소</button></div>
       </form>
-    </div>`;
+    </div>
+    ${interimHtml(c)}`;
 
   $('#reveal', box)?.addEventListener('click', () => {
     const v = $('#veil', box);
@@ -167,6 +169,7 @@ function renderDetail() {
     $('#re-veil', box).addEventListener('click', () => { renderDetail(); $('#reveal', box)?.focus(); });
   });
   bindEscalation(c, box);
+  bindInterim(c, box);
   $('#confirm', box)?.addEventListener('click', () => { decide(c.id, c.stage, null); snackbar(`${c.stage}(으)로 확정했습니다.`); refresh(); });
   $('#change', box).addEventListener('click', () => { $('#change-form', box).hidden = false; });
   $('#cancel', box).addEventListener('click', () => { $('#change-form', box).hidden = true; });
@@ -334,6 +337,58 @@ function bindEscalation(c, box) {
     a.href = URL.createObjectURL(blob); a.download = `evidence_${c.id}.txt`; a.hidden = true;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+}
+
+// ── 중간답변 ─────────────────────────────
+const TEMPLATE = {
+  '처리 진행 안내': '접수하신 민원은 담당 부서에 배정되어 검토 중입니다. 처리 결과는 처리 기한 안에 답변드리겠습니다.',
+  '처리기간 연장 통지': '아래 사유로 처리기간을 한 차례 연장합니다. 처리완료 예정일까지 결과를 답변드리겠습니다.',
+};
+function interimHtml(c) {
+  const list = c.interim || [];
+  const od = originalDue(c);
+  const ext = c.extension;
+  const minD = new Date(od); minD.setDate(minD.getDate() + 1);
+  return `<div class="d-sec interim" aria-labelledby="interim-t">
+    <h3 id="interim-t">민원인에게 중간답변</h3>
+    <p class="small muted">처리 기한 ${isoDay(od)}${ext ? ` → <b>연장 ${esc(ext.due)}</b>` : ''} · 중간답변은 공격적 표현이 있는 민원에도 똑같이 보냅니다(보호 조치로 처리를 늦추지 않음).</p>
+    ${list.length ? `<ol class="interim__list">${list.map((i) => `<li><span class="pill">${esc(i.kind)}</span> <span class="small muted">${fmt(i.at)}</span>${i.due ? ` <span class="small">· 예정일 ${esc(i.due)}</span>` : ''}<p>${esc(i.text)}</p>${i.reason ? `<p class="small muted">연장 사유: ${esc(i.reason)}</p>` : ''}</li>`).join('')}</ol>` : '<p class="small">아직 보낸 중간답변이 없습니다.</p>'}
+    <details class="interim__new"${list.length ? '' : ' open'}><summary>중간답변 쓰기</summary>
+    <form id="interim-form" class="interim__form">
+      <fieldset class="radios"><legend class="sr-only">중간답변 종류</legend>
+        ${INTERIM_KINDS.map((k, i) => `<label><input type="radio" name="ikind" value="${k}" ${i === 0 ? 'checked' : ''} ${k === '처리기간 연장 통지' && ext ? 'disabled' : ''}>${k}${k === '처리기간 연장 통지' && ext ? ' (이미 한 차례 연장함)' : ''}</label>`).join('')}
+      </fieldset>
+      <div class="interim__ext" hidden>
+        <label class="small" for="ireason">연장 사유 (시행령 제21조제1항)</label>
+        <select class="select select--sm" id="ireason">${EXTEND_REASONS.map((r) => `<option>${esc(r)}</option>`).join('')}</select>
+        <label class="small" for="idue">처리완료 예정일</label>
+        <input class="input" type="date" id="idue" min="${isoDay(minD)}" max="${isoDay(maxExtendedDue(c))}">
+        <p class="small err">${esc(NOT_EXTEND_REASONS)}는 연장 사유가 될 수 없습니다(제21조제2항). 확정 이후 「담당자 분리」를 했다면 새 담당자가 원래 기한 안에 처리합니다.</p>
+      </div>
+      <label class="small" for="itext">민원인에게 보낼 내용</label>
+      <textarea class="textarea" id="itext" rows="3" maxlength="1000">${esc(TEMPLATE['처리 진행 안내'])}</textarea>
+      <span class="err" id="interim-err" role="alert"></span>
+      <div class="row"><button class="btn btn--dark btn--sm" type="submit">중간답변 보내기</button></div>
+    </form></details>
+  </div>`;
+}
+function bindInterim(c, box) {
+  const form = $('#interim-form', box);
+  if (!form) return;
+  const ext = $('.interim__ext', box);
+  form.addEventListener('change', (e) => {
+    if (e.target.name !== 'ikind') return;
+    ext.hidden = e.target.value !== '처리기간 연장 통지';
+    $('#itext', box).value = TEMPLATE[e.target.value];
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const kind = form.querySelector('input[name=ikind]:checked')?.value;
+    const r = addInterim(c.id, { kind, text: $('#itext', box).value, reason: $('#ireason', box)?.value, due: $('#idue', box)?.value });
+    if (!r.ok) { $('#interim-err', box).textContent = r.error; return; }
+    snackbar(`${kind}을(를) 보냈습니다. 민원인은 접수번호로 확인합니다.`);
+    refresh();
   });
 }
 

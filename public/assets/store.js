@@ -1,7 +1,7 @@
 // 브라우저 저장소(localStorage) — 시연용. 실제 민원·개인정보는 넣지 않는다(기획 제약 R4-5).
 // 판단 이력은 덧붙이기만 한다. 각 줄에 앞 줄의 지문(해시)을 넣어, 중간을 고치면 관리자 화면에서 드러난다.
 
-const K = { list: 'sbf.complaints', log: 'sbf.log', manual: 'sbf.manual', seeded: 'sbf.seeded.v1' };
+const K = { list: 'sbf.complaints', log: 'sbf.log', manual: 'sbf.manual', seeded: 'sbf.seeded.v1', interim: 'sbf.interim.v1' };
 export const STAGES = ['정상', '검토필요', '차단후보'];
 export const CHANGE_REASONS = ['문맥상 정당한 요구임', '표현 수위가 AI 판단보다 낮음', '표현 수위가 AI 판단보다 높음', '1·2차 판단이 엇갈려 직접 확인함', '기타'];
 
@@ -168,6 +168,46 @@ export function dueDate(iso, days = 7) {
   return d;
 }
 
+// ── 중간답변(처리 진행 안내·처리기간 연장 통지) ─────────────
+// 「민원 처리에 관한 법률 시행령」 제21조(처리기간의 연장 등, 2026.5.6. 개정)·제23조(처리진행상황 등의 통지)
+// · 연장은 처리기간의 범위에서 한 차례. 다시 연장하려면 민원인 동의가 필요(시제품은 지원하지 않음)
+// · 단순 업무과중, 담당자 지정 지연·부재는 연장 사유가 될 수 없음 → 확정 이후 3단계 「담당자 분리」로 처리를 늦추지 않음
+// · 연장하면 사유와 처리완료 예정일을 지체 없이 민원인에게 알림
+export const INTERIM_KINDS = ['처리 진행 안내', '처리기간 연장 통지'];
+export const EXTEND_REASONS = [
+  '관계 기관·부서의 협조가 필요한 경우 (시행령 제21조제1항제1호)',
+  '사실관계 또는 현장 확인이 필요한 경우 (같은 항 제2호)',
+  '천재지변이나 그 밖의 불가항력적인 사유 (같은 항 제3호)',
+  '그 밖에 제1호부터 제3호까지에 준하는 사유 (같은 항 제4호)',
+];
+export const NOT_EXTEND_REASONS = '단순 업무과중, 담당자 지정 지연 또는 부재';
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export function originalDue(c) { return dueDate(c.createdAt); }
+export function maxExtendedDue(c) { return dueDate(originalDue(c).toISOString()); } // 처리기간(7일) 범위에서 한 차례
+export function dueOf(c) { return c.extension?.due ? new Date(`${c.extension.due}T23:59:59`) : originalDue(c); }
+export { isoDay };
+export function addInterim(id, { kind, text, reason = null, due = null, actor = '담당자', at = null }) {
+  const list = getComplaints();
+  const c = list.find((x) => x.id === id);
+  if (!c) return { ok: false, error: '민원을 찾을 수 없습니다.' };
+  if (!INTERIM_KINDS.includes(kind)) return { ok: false, error: '중간답변 종류를 고르세요.' };
+  if (!String(text || '').trim()) return { ok: false, error: '민원인에게 보낼 내용을 적어 주세요.' };
+  if (kind === '처리기간 연장 통지') {
+    if (c.extension) return { ok: false, error: '처리기간은 한 차례만 연장할 수 있습니다. 다시 연장하려면 민원인 동의가 필요합니다(시행령 제21조제1항 단서).' };
+    if (!EXTEND_REASONS.includes(reason)) return { ok: false, error: '연장 사유를 시행령 제21조제1항 각 호에서 고르세요.' };
+    // 날짜(일) 단위로 비교한다 — 시각까지 비교하면 마지막 허용일이 잘못 거절됨
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(due || ''))) return { ok: false, error: '처리완료 예정일을 정해 주세요.' };
+    if (due <= isoDay(originalDue(c))) return { ok: false, error: '처리완료 예정일은 원래 처리 기한보다 뒤여야 합니다.' };
+    if (due > isoDay(maxExtendedDue(c))) return { ok: false, error: `처리기간의 범위(7일) 안에서만 연장할 수 있습니다. 가장 늦은 날: ${isoDay(maxExtendedDue(c))}` };
+  }
+  const item = { at: at || new Date().toISOString(), kind, text: String(text).trim().slice(0, 1000), reason, due };
+  c.interim = [...(c.interim || []), item];
+  if (kind === '처리기간 연장 통지') c.extension = { at: item.at, reason, due };
+  write(K.list, list);
+  appendLog({ complaintId: id, actor, action: `중간답변 · ${kind}`, reason: kind === '처리기간 연장 통지' ? `${reason} → 예정일 ${due}` : null });
+  return { ok: true, complaint: c };
+}
+
 // ── 수동 모드(AI 표시 일시 중지) ─────────────────
 export const isManual = () => read(K.manual, false) === true;
 export function setManual(on, reason) {
@@ -190,8 +230,8 @@ const SEED = [
 ];
 
 export function seedIfEmpty(force = false) {
-  // 이미 넣었거나, 민원이 하나라도 있으면 덮어쓰지 않는다
-  if (!force && (read(K.seeded, false) || getComplaints().length)) return;
+  // 이미 넣었거나, 민원이 하나라도 있으면 덮어쓰지 않는다(이전 판 시연 데이터에는 중간답변만 덧붙임)
+  if (!force && (read(K.seeded, false) || getComplaints().length)) { seedInterim(); return; }
   // R8: 초기화해도 판단 이력은 지우지 않고, 초기화했다는 줄을 덧붙인다(덧붙이기 전용 원칙)
   if (force) {
     localStorage.removeItem(K.list); localStorage.removeItem(K.manual);
@@ -214,4 +254,21 @@ export function seedIfEmpty(force = false) {
   write(K.list, list);
   for (const c of [...list].reverse()) appendLog({ complaintId: c.id, actor: '시연 데이터', action: 'AI 표시', toStage: c.stage, lexiconStage: c.lexiconStage, aiStage: c.aiStage, provider: '시연 값' });
   write(K.seeded, true);
+  write(K.interim, false);
+  seedInterim();
+}
+
+// 시연용 「기존 중간답변」 2건 — 가로등(진행 안내), 도로 보수(현장 확인으로 연장 통지)
+function seedInterim() {
+  if (read(K.interim, false)) return;
+  const list = getComplaints();
+  const a = list.find((c) => c.id === 'SB-DEMO-001');
+  const b = list.find((c) => c.id === 'SB-DEMO-003');
+  if (a && !a.interim) addInterim(a.id, { kind: '처리 진행 안내', actor: '시연 데이터', at: new Date(new Date(a.createdAt).getTime() + 2 * 3600e3).toISOString(), text: '접수하신 민원은 도로시설팀에 배정되었습니다. 현장 점검 일정을 잡는 중이며, 처리 결과는 처리 기한 안에 답변드리겠습니다.' });
+  if (b && !b.interim) {
+    const due = new Date(originalDue(b)); due.setDate(due.getDate() + 3);
+    while (due.getDay() === 0 || due.getDay() === 6) due.setDate(due.getDate() + 1);
+    addInterim(b.id, { kind: '처리기간 연장 통지', actor: '시연 데이터', reason: EXTEND_REASONS[1], due: isoDay(due), at: new Date(new Date(b.createdAt).getTime() + 3 * 3600e3).toISOString(), text: '포장 상태를 현장에서 확인한 뒤 보수 범위를 정해야 해서 처리기간을 한 차례 연장합니다. 연장 사유와 처리완료 예정일을 알려 드립니다.' });
+  }
+  write(K.interim, true);
 }

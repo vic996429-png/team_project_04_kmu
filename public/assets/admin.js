@@ -1,5 +1,5 @@
 // 관리·감독 화면 — 지표(기획서 3.7), 오분류 사례, 판단 이력, AI 표시 일시 중지, 연결 상태
-import { api, esc, fmt, safeTitleOf, getComplaints, getLog, isManual, seedIfEmpty, setManual, snackbar, stageBadge, verifyLog } from './store.js';
+import { api, esc, fmt, safeTitleOf, getComplaints, getLog, isManual, seedIfEmpty, setManual, snackbar, stageBadge, verifyLog, dueOf, isoDay, taped } from './store.js';
 
 seedIfEmpty();
 const $ = (s) => document.querySelector(s);
@@ -118,7 +118,13 @@ $('#reset').addEventListener('click', () => {
   snackbar('시연 데이터를 초기화했습니다.');
 });
 
-function renderAll() { renderSwitch(); renderStats(); renderLog(); }
+function renderInterim() {
+  const rows = getComplaints().flatMap((c) => (c.interim || []).map((i) => ({ c, i }))).sort((a, b) => new Date(b.i.at) - new Date(a.i.at));
+  $('#interim-rows').innerHTML = rows.length
+    ? rows.map(({ c, i }) => `<tr><td><a href="/officer#${esc(c.id)}">${esc(c.id)}</a></td><td>${taped(safeTitleOf(c))}</td><td>${esc(i.kind)}</td><td>${fmt(i.at)}</td><td>${isoDay(dueOf(c))}${c.extension ? ' (연장)' : ''}</td><td>${i.reason ? esc(i.reason) : '—'}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="muted">아직 중간답변이 없습니다.</td></tr>';
+}
+function renderAll() { renderSwitch(); renderStats(); renderLog(); renderInterim(); }
 renderAll();
 renderLawmaking();
 renderTrend();

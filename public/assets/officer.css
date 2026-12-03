@@ -127,3 +127,12 @@
 .esc label.check, .esc .checks label { display: flex; gap: var(--x2); align-items: flex-start; font: var(--t3); }
 .esc__bundle summary { cursor: pointer; font: var(--t3); font-weight: 700; color: var(--fg-brand-text); }
 .esc__bundle pre { white-space: pre-wrap; max-height: 280px; overflow: auto; padding: var(--x3); border-radius: var(--r2); background: var(--bg-layer-default); font: var(--t2); font-family: var(--mono); }
+
+/* 중간답변 */
+.interim__list { list-style: none; margin: 0 0 var(--x3); padding: 0; display: grid; gap: var(--x2); }
+.interim__list li { padding: var(--x3); border-radius: var(--r2); background: var(--bg-layer-fill); font: var(--t3); }
+.interim__list p { margin: var(--x1_5) 0 0; }
+.interim__new summary { cursor: pointer; font: var(--t3); font-weight: 700; color: var(--fg-brand-text); }
+.interim__form { display: grid; gap: var(--x2); margin-top: var(--x2); }
+.interim__ext { display: grid; gap: var(--x1_5); }
+.interim__ext[hidden] { display: none; }

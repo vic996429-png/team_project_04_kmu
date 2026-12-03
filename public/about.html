@@ -45,17 +45,6 @@
       <a href="#law">5 법적 근거</a><a href="#kpi">6 성과지표</a><a href="#risk">7 위험과 대응</a><a href="#roadmap">8 도입 순서</a><a href="#after">9 확정 이후</a>
     </nav>
 
-    <section class="card card--accent" aria-labelledby="sum-t">
-      <figure class="mascot-fig mascot-fig--right"><img src="/assets/img/mascot-headset.webp" alt="헤드셋을 쓴 쨕쨕이와 감탄이" width="150" height="150" loading="lazy"></figure>
-      <h2 id="sum-t">한 줄 요약</h2>
-      <p class="lead">AI가 글 민원의 거친 표현을 <b>표시하고 제안만</b> 하고, <b>접수는 항상 되며</b>, 최종 판단은 <b>담당 공무원</b>이 합니다.</p>
-      <ul class="trio">
-        <li><b>민원인</b><span>거친 표현이 있으면 고쳐 쓸 문장을 제안받습니다. 고치지 않아도 접수됩니다.</span></li>
-        <li><b>담당 공무원</b><span>거친 글은 순화본·요약을 먼저 보고, 원문은 필요할 때만 엽니다.</span></li>
-        <li><b>관리자·감사</b><span>AI가 얼마나 틀리는지 보고, 이상하면 AI 표시를 멈춥니다.</span></li>
-      </ul>
-    </section>
-
     <section class="card" id="problem" aria-labelledby="problem-t">
       <h2 id="problem-t">1. 해결하려는 문제</h2>
       <div class="two-col">
@@ -112,11 +101,11 @@
       <div class="table-wrap" tabindex="0" role="region" aria-label="표 2 (가로로 움직일 수 있음)"><table>
         <thead><tr><th scope="col">기준</th><th scope="col">A. 사람이 모두 읽고 대응(현행)</th><th scope="col">B. 키워드로 자동 차단</th><th scope="col">C. AI 표시 + 사람이 결정(본 서비스)</th></tr></thead>
         <tbody>
-          <tr><th scope="row">담당자 노출 줄이기</th><td>낮음</td><td>높음</td><td>높음</td></tr>
-          <tr><th scope="row">정당한 민원 보장</th><td>높음</td><td>낮음(문맥 오판으로 거부 위험)</td><td>높음(접수는 항상 됨)</td></tr>
-          <tr><th scope="row">적법절차·이의 제기</th><td>해당 없음</td><td>낮음</td><td>높음(소명·재검토)</td></tr>
-          <tr><th scope="row">설명 가능성</th><td>—</td><td>보통(단어 목록)</td><td>높음(이유·근거 조문)</td></tr>
-          <tr><th scope="row">도입 비용·위험</th><td>낮음</td><td>낮음</td><td>보통(AI 연계·개인정보 검토 필요)</td></tr>
+          <tr><th scope="row">담당자 노출 줄이기</th><td>낮음</td><td>높음</td></tr>
+          <tr><th scope="row">정당한 민원 보장</th><td>높음</td><td>낮음(문맥 오판으로 거부 위험)</td></tr>
+          <tr><th scope="row">적법절차·이의 제기</th><td>해당 없음</td><td>낮음</td></tr>
+          <tr><th scope="row">설명 가능성</th><td>—</td><td>보통(단어 목록)</td></tr>
+          <tr><th scope="row">도입 비용·위험</th><td>낮음</td><td>낮음</td></tr>
         </tbody>
       </table></div>
       <p>B는 「표현의 자유·정당한 민원 보장」과 충돌하고, A는 담당자 보호라는 정책 목표를 달성하지 못합니다. <b>C</b>가 두 목표를 함께 만족하는 대안이라고 판단했습니다. 대신 C는 AI 오판·개인정보 처리라는 위험이 있어 아래 7·8에서 관리 방법을 정했습니다.</p>
@@ -127,6 +116,7 @@
       <div class="table-wrap" tabindex="0" role="region" aria-label="표 3 (가로로 움직일 수 있음)"><table>
         <thead><tr><th scope="col">근거 (docs/답변참고문서)</th><th scope="col">서비스 설계에 반영한 곳</th></tr></thead>
         <tbody>
+          <tr><th scope="row">「민원 처리에 관한 법률 시행령」 제21조(처리기간의 연장)·제23조(처리진행상황 통지)</th><td>중간답변: 연장은 한 차례·사유는 제1항 각 호만, 업무과중·담당자 부재는 사유 불가, 사유·예정일 통지</td></tr>
           <tr><th scope="row">「민원 처리에 관한 법률」 제4조 · 시행령 제4조 (담당자의 보호)</th><td>순화본·요약 우선 표시, 원문 열람 기록</td></tr>
           <tr><th scope="row">같은 법 제5조 (민원인의 권리와 의무)</th><td>고치지 않아도 접수, 그대로 제출 가능</td></tr>
           <tr><th scope="row">같은 법 제6조 (처리의 원칙) · 제27조 (처리결과 통지)</th><td>접수 절차를 강화하지 않음, 처리 기한·결과 안내</td></tr>
@@ -135,22 +125,32 @@
           <tr><th scope="row">행정안전부 「공공부문 인공지능 윤리기준」 · 「인공지능 기본법」</th><td>투명성(AI가 만든 문장 표시), 이의 신청 절차 고지, 사람의 최종 결정</td></tr>
         </tbody>
       </table></div>
+      <h3 style="margin-top:20px">실제 사례</h3>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="표 0 실제 사례 (가로로 움직일 수 있음)"><table>
+        <caption class="sr-only">표 0. 악성 민원과 글 민원 게시판의 실제 사례</caption>
+        <thead><tr><th scope="col">사례</th><th scope="col">내용</th><th scope="col">이 서비스와의 관계</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">국민권익위원회 「2025년 특이민원 실태조사」(2025.9.11.)</th><td>민원 담당자 86.3%가 최근 3년 사이 특이민원을 겪었고, 유형은 반복 민원(70.9%) 다음으로 폭언(63.1%)이 많았음. 법적 대응까지 간 경우는 4.9%</td><td>폭언 노출을 줄이고(순화본·요약 먼저), 확정 뒤 보호·기관 대응으로 이어 줌</td></tr>
+          <tr><th scope="row">행정안전부 집계</th><td>민원인 위법행위가 2018년 18,525건에서 2021년 51,883건으로 늘어남</td><td>개인이 아니라 기관이 대응하는 구조가 필요</td></tr>
+          <tr><th scope="row">김포시 공무원 사망(2024.3.)</th><td>도로 보수 공사 항의 민원과 온라인 신상 공개·인신공격 뒤 담당 공무원이 숨짐. 이후 행정안전부 「악성민원 방지 및 민원공무원 보호 강화대책」(2024.5.)</td><td>확정 이후 4단계(기관장 고발 검토)의 근거, 담당자 실명을 화면에 두지 않음</td></tr>
+          <tr><th scope="row">성북구청 「구청장에게 바란다」 운영(2026.12.3. 확인)</th><td>누적 게시글 10,118건. 처리 완료 전까지 비공개이고, 욕설·저속한 글은 <b>올라온 뒤</b> 삭제·비공개 대상</td><td>사후 삭제로는 담당자가 이미 원문을 읽은 뒤 → 접수는 그대로 두고 담당자 화면에서만 가림</td></tr>
+          <tr><th scope="row">같은 게시판의 공개 답변 게시글 제목</th><td>「…성북구청의 협의를 규탄합니다」, 「…즉각 원상회복 및 안전조치 요구」, 「…민원신청(건)에 이어 말씀드리겠습니다」</td><td>강한 비판·요구는 <b>정상</b>으로 둠. 이어지는 민원에는 중간답변으로 진행 상황을 알림</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small muted">출처: 서울신문(2025.9.12.) 「폭언·스토킹·소송당하는 공직자… 10명 중 9명 “악성 민원 경험”」, 다음뉴스(2023.6.4.) 행정안전부 집계 인용, 연합뉴스·뉴시스(2024.3., 2026.5.) 김포시 사건 보도, 성북구청 누리집 <a href="https://www.sb.go.kr/www/mayorhope.do?key=6660" target="_blank" rel="noopener">구청장에게 바란다</a>. 게시글은 답변 후 공개된 글의 제목만 인용했고 작성자·본문은 쓰지 않았습니다.</p>
       <p class="small muted">조문 해석과 위탁·국외 이전 여부는 [확인 필요]로 남겨 두었고, 실제 도입 전 법무 검토를 받아야 합니다.</p>
     </section>
 
     <section class="card" id="kpi" aria-labelledby="kpi-t">
       <h2 id="kpi-t">6. 성과지표 정의</h2>
-      <p class="small muted">목표 수치는 근거 자료(도입 기관 실측)가 생긴 뒤 정합니다. 지금은 <b>무엇을 어떻게 잴지</b>를 정했고, 시제품에서 잴 수 있는 값은 관리·감독 화면에 나옵니다.</p>
+      <p class="small muted">목표 수치는 근거 자료(도입 기관 실측)가 생긴 뒤 정합니다. 지금은 <b>무엇을 어떻게 잴지</b>를 정했습니다.</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="표 4 (가로로 움직일 수 있음)"><table>
-        <thead><tr><th scope="col">지표</th><th scope="col">계산 방법</th><th scope="col">보는 이유</th><th scope="col">시제품 측정</th></tr></thead>
+        <thead><tr><th scope="col">지표</th><th scope="col">계산 방법</th><th scope="col">보는 이유</th></tr></thead>
         <tbody>
-          <tr><th scope="row">접수 유지율</th><td>접수된 민원 ÷ 작성된 민원 (원칙 100%)</td><td>접수 거부가 없는지(민원인 권리)</td><td>설계로 보장</td></tr>
-          <tr><th scope="row">담당자 판단 변경률</th><td>AI 단계를 바꾼 건 ÷ 담당자 판단 건</td><td>AI 정확도 대용 지표, 높으면 AI 표시 중지 검토</td><td>측정</td></tr>
-          <tr><th scope="row">수정 수용률</th><td>안내 후 고쳐 낸 건 ÷ 안내 창이 뜬 건</td><td>안내가 도움이 되는지(강요 아님)</td><td>측정</td></tr>
-          <tr><th scope="row">원문 열람 비율</th><td>[원문 보기] 횟수 ÷ 검토필요·차단후보 건</td><td>담당자 노출이 실제로 줄었는지</td><td>이력으로 측정 가능</td></tr>
-          <tr><th scope="row">소명 제출·재검토율</th><td>소명 제출 건 ÷ 차단후보 확정 건</td><td>가림 결정에 대한 이의가 얼마나 있는지</td><td>측정</td></tr>
-          <tr><th scope="row">처리 기한 준수율</th><td>기한 안에 회신 ÷ 전체 접수</td><td>보호가 처리 지연으로 이어지지 않는지</td><td>도입 후 측정</td></tr>
-          <tr><th scope="row">담당자 체감 부담</th><td>도입 전후 설문(5점 척도)</td><td>실제 보호 효과</td><td>도입 후 측정</td></tr>
+          <tr><th scope="row">수정 수용률</th><td>안내 후 고쳐 낸 건 ÷ 안내 창이 뜬 건</td><td>안내가 도움이 되는지(강요 아님)</td></tr>
+          <tr><th scope="row">원문 열람 비율</th><td>[원문 보기] 횟수 ÷ 검토필요·차단후보 건</td><td>담당자 노출이 실제로 줄었는지</td></tr>
+          <tr><th scope="row">소명 제출·재검토율</th><td>소명 제출 건 ÷ 차단후보 확정 건</td><td>가림 결정에 대한 이의가 얼마나 있는지</td></tr>
+          <tr><th scope="row">처리 기한 준수율</th><td>기한 안에 회신 ÷ 전체 접수</td><td>보호가 처리 지연으로 이어지지 않는지</td></tr>
         </tbody>
       </table></div>
     </section>
@@ -187,11 +187,11 @@
         <caption class="sr-only">표 6. 확정 이후 처리 단계</caption>
         <thead><tr><th scope="col">단계</th><th scope="col">하는 일</th><th scope="col">정하는 사람</th><th scope="col">근거</th></tr></thead>
         <tbody>
-          <tr><th scope="row">0. 표시</th><td>AI가 차단후보로 표시</td><td>AI 제안</td><td>기획안 3.2</td></tr>
-          <tr><th scope="row">1. 확정</th><td>표현을 가린 채 처리, 처리 기한 그대로, 민원인에게 이유 안내·소명 7일 [팀 설계안]</td><td>담당자</td><td>기획안 4.3</td></tr>
-          <tr><th scope="row">2. 담당자 보호</th><td>심리상담·법률상담·휴식·의료비 지원 신청. 휴식은 부서장이 신청 없이 바로 결정</td><td>담당자 신청, 부서장 결정</td><td>성북구 보호 조례 제6·7·8조</td></tr>
-          <tr><th scope="row">3. 기관 대응</th><td>담당자 분리, 업무 일시 중단, 갈등조정 창구로 넘김</td><td>부서 관리자</td><td>민원처리법 시행령 제4조제1항제4호, 행안부·권익위 「기관 책임 대응」</td></tr>
-          <tr><th scope="row">4. 고발 검토</th><td>형사처벌 대상이 의심되는 위협·성희롱 등은 기관 명의 고발 검토</td><td>기관장</td><td>민원처리법 시행령 제4조제1항제5호의2, 성북구 보호 조례 제6조제1항제2호</td></tr>
+          <tr><th scope="row">0. 표시</th><td>AI가 차단후보로 표시</td><td>AI 제안</td></tr>
+          <tr><th scope="row">1. 확정</th><td>표현을 가린 채 처리, 처리 기한 그대로, 민원인에게 이유 안내·소명 7일 [팀 설계안]</td><td>담당자</td></tr>
+          <tr><th scope="row">2. 담당자 보호</th><td>심리상담·법률상담·휴식·의료비 지원 신청. 휴식은 부서장이 신청 없이 바로 결정</td><td>담당자 신청, 부서장 결정</td></tr>
+          <tr><th scope="row">3. 기관 대응</th><td>담당자 분리, 업무 일시 중단, 갈등조정 창구로 넘김</td><td>부서 관리자</td></tr>
+          <tr><th scope="row">4. 고발 검토</th><td>형사처벌 대상이 의심되는 위협·성희롱 등은 기관 명의 고발 검토</td><td>기관장</td></tr>
         </tbody>
       </table></div>
       <div class="two-col" style="margin-top:16px">

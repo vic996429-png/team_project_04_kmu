@@ -55,3 +55,4 @@
 .conn__dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--gray-600); transform: translateY(-1px); }
 .conn__dot.is-on { background: var(--fg-positive); }
 .admin__side a, .admin__side .notice-card { overflow-wrap: anywhere; }
+.interim-admin td:first-child, .interim-admin td:nth-child(4), .interim-admin td:nth-child(5) { white-space: nowrap; }

@@ -1,0 +1,52 @@
+import { chromium } from 'playwright-core';
+const B = process.argv[2] || 'http://localhost:3000';
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+const ok = (m) => console.log('✓', m);
+await p.goto(B + '/officer#SB-DEMO-003', { waitUntil: 'networkidle' });
+const t = await p.textContent('.interim');
+if (!/처리기간 연장 통지/.test(t) || !/연장 \d{4}-/.test(t)) throw new Error('기존 연장 통지 안 보임: ' + t.slice(0, 200));
+ok('기존 중간답변(연장 통지) 표시');
+if (!(await p.isDisabled('input[name=ikind][value="처리기간 연장 통지"]'))) throw new Error('두 번째 연장이 막히지 않음');
+ok('두 번째 연장 막힘');
+// 가로등 민원: 잘못된 날짜 → 오류, 올바른 날짜 → 성공
+await p.goto('about:blank'); await p.goto(B + '/officer#SB-DEMO-001', { waitUntil: 'networkidle' });
+const n0 = await p.locator('.interim__list li').count();
+if (n0 !== 1) throw new Error('가로등 기존 안내 개수 ' + n0);
+await p.click('.interim__new summary');
+await p.check('input[name=ikind][value="처리기간 연장 통지"]');
+await p.fill('#idue', '2020-01-01');
+const valid = await p.$eval('#idue', (el) => el.checkValidity());
+if (valid) throw new Error('이른 예정일이 통과됨');
+ok('원래 기한보다 이른 예정일 거절');
+const max = await p.getAttribute('#idue', 'max');
+await p.fill('#idue', max);
+await p.click('#interim-form button[type=submit]');
+await p.waitForTimeout(300);
+if ((await p.locator('.interim__list li').count()) !== 2) throw new Error('연장 통지 저장 안 됨');
+ok('처리기간 연장 통지 저장(예정일 ' + max + ')');
+// 민원인 조회
+await p.goto(B + '/write', { waitUntil: 'networkidle' });
+await p.fill('#lookup-id', 'sb-demo-001');
+await p.click('#lookup button[type=submit]');
+const lo = await p.textContent('#lookup-out');
+if (!/한 차례 연장/.test(lo) || !/처리 진행 안내/.test(lo) || /차단후보|검토필요/.test(lo)) throw new Error('민원인 조회 이상: ' + lo);
+ok('민원인 접수번호 조회: 연장 기한·중간답변, 내부 단계 숨김');
+// 관리자
+await p.goto(B + '/admin', { waitUntil: 'networkidle' });
+const rows = await p.locator('#interim-rows tr').count();
+if (rows < 3) throw new Error('관리자 중간답변 행 ' + rows);
+const log = await p.textContent('#log');
+if (!/중간답변/.test(log)) throw new Error('판단 이력에 중간답변 없음');
+ok(`관리자 중간답변 목록 ${rows}건, 판단 이력 기록`);
+// 홈·서비스 소개
+await p.goto(B + '/', { waitUntil: 'networkidle' });
+if (await p.isVisible('text=결정은 사람이 해요')) throw new Error('홈 머리글 남아 있음');
+await p.goto(B + '/about', { waitUntil: 'networkidle' });
+const ab = await p.textContent('main');
+if (/한 줄 요약|시제품 측정|접수 유지율|담당자 판단 변경률|담당자 체감 부담/.test(ab)) throw new Error('서비스 소개 삭제 항목 남음');
+if (!/실제 사례/.test(ab)) throw new Error('실제 사례 없음');
+ok('홈 머리글·한 줄 요약·성과지표 3개·시제품 측정 삭제, 실제 사례 추가');
+console.log(errs.length ? 'ERR ' + errs.join(' | ') : '오류 0');
+await b.close();

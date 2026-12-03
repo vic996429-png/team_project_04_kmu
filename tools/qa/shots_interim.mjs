@@ -1,0 +1,18 @@
+import { chromium } from 'playwright-core';
+const B = process.argv[2] || 'http://localhost:3000', OUT = process.argv[3] || '.';
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
+await p.goto(B + '/officer#SB-DEMO-003', { waitUntil: 'networkidle' });
+await p.click('.interim__new summary');
+await p.check('input[name=ikind][value="처리 진행 안내"]');
+await p.addStyleTag({ content: '.ask-fab{display:none!important}' });
+const el = await p.$('.interim'); await el.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+await el.screenshot({ path: `${OUT}/10_interim_officer.png` });
+await p.goto(B + '/write', { waitUntil: 'networkidle' });
+await p.fill('#lookup-id', 'SB-DEMO-003'); await p.click('#lookup button[type=submit]'); await p.waitForTimeout(300);
+const lk = await p.$('#lookup'); await lk.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+await lk.screenshot({ path: `${OUT}/11_interim_citizen.png` });
+await p.goto(B + '/admin', { waitUntil: 'networkidle' });
+const ad = await p.$('.interim-admin'); await ad.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+await ad.screenshot({ path: `${OUT}/12_interim_admin.png` });
+await b.close(); console.log('ok');

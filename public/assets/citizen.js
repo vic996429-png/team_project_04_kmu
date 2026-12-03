@@ -1,6 +1,6 @@
 // 민원인 화면 — 내부 단계(정상/검토필요/차단후보)는 민원인에게 보이지 않는다.
 // 안내 창은 1차 목록과 2차 AI 가 모두 차단후보일 때만 뜨고, 어느 선택이든 접수된다(기획 제약 R4-4).
-import { api, addComplaint, esc, isManual, seedIfEmpty, snackbar, taped } from './store.js';
+import { api, addComplaint, esc, isManual, seedIfEmpty, snackbar, taped, getComplaint, dueOf, isoDay, fmt, safeTitleOf } from './store.js';
 
 seedIfEmpty();
 
@@ -179,4 +179,25 @@ $('#again').addEventListener('click', () => {
   $('#done').hidden = true;
   $('#write-card').closest('.citizen__grid').hidden = false;
   title.focus();
+});
+
+// ── 내 민원 처리 상황(접수번호로 조회) — 내부 단계는 보여 주지 않고, 처리 기한과 중간답변만 보여 준다
+function showStatus(id) {
+  const out = document.querySelector('#lookup-out');
+  const c = getComplaint(String(id || '').trim().toUpperCase());
+  if (!c) { out.innerHTML = '<p class="small err">그 접수번호의 민원이 없어요. 이 시제품은 이 브라우저에서 낸 민원과 가상 예시만 조회돼요.</p>'; return; }
+  const interim = c.interim || [];
+  out.innerHTML = `<div class="lookup__res">
+    <p class="small"><b>${taped(safeTitleOf(c))}</b><br><span class="muted">${fmt(c.createdAt)} 접수 · ${c.answeredAt ? '답변 완료' : '처리 중'}</span></p>
+    <p class="small">처리 기한 <b>${isoDay(dueOf(c))}</b>${c.extension ? ' (한 차례 연장)' : ''}</p>
+    ${interim.length ? `<ol class="lookup__list">${interim.map((i) => `<li><span class="pill">${esc(i.kind)}</span> <span class="small muted">${fmt(i.at)}</span><p class="small">${esc(i.text)}</p>${i.reason ? `<p class="small muted">연장 사유: ${esc(i.reason.replace(/\s*\(.*\)$/, ''))} · 예정일 ${esc(i.due)}</p>` : ''}</li>`).join('')}</ol>` : '<p class="small muted">아직 중간답변이 없어요.</p>'}
+  </div>`;
+}
+document.querySelector('#lookup')?.addEventListener('submit', (e) => { e.preventDefault(); showStatus(document.querySelector('#lookup-id').value); });
+document.querySelector('#track')?.addEventListener('click', () => {
+  const id = document.querySelector('#done-id').textContent;
+  document.querySelector('#lookup-id').value = id;
+  document.querySelector('#again').click();
+  showStatus(id);
+  document.querySelector('#lookup').scrollIntoView({ behavior: 'smooth' });
 });

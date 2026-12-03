@@ -48,3 +48,14 @@
 .pledge { background: var(--lime-100); box-shadow: inset 3px 0 0 var(--lime-500); color: var(--fg-neutral); }
 .draftbar { display: flex; justify-content: space-between; align-items: center; gap: var(--x2); min-height: 20px; margin: 0 0 var(--x2); }
 .easy { margin: 0; padding: var(--x2) var(--x3); border-radius: var(--r2); background: var(--lime-100); font: var(--t4); line-height: 1.6; }
+
+.lookup { display: grid; gap: var(--x2); margin-top: var(--x4); padding: var(--x4); }
+.lookup__t { margin: 0; font: var(--t5); font-weight: 800; }
+.lookup__row { flex-wrap: nowrap; }
+.lookup__row .input { padding: var(--x2) var(--x3); }
+.lookup__res { display: grid; gap: var(--x1_5); }
+.lookup__res p { margin: 0; }
+.lookup__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--x2); }
+.lookup__list li { padding: var(--x2_5); border-radius: var(--r2); background: var(--bg-layer-fill); }
+.lookup__list p { margin: var(--x1) 0 0; }
+.lookup__row .btn { flex: none; white-space: nowrap; }

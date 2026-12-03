@@ -84,6 +84,15 @@
             <button class="btn btn--sm btn--ghost" type="button" data-sample="3">욕설 섞임</button>
           </div>
         </div>
+        <form class="lookup card" id="lookup" aria-labelledby="lookup-t">
+          <h2 id="lookup-t" class="lookup__t">내 민원 처리 상황</h2>
+          <label class="small" for="lookup-id">접수번호</label>
+          <div class="row lookup__row">
+            <input class="input" id="lookup-id" placeholder="예: SB-DEMO-003" autocomplete="off">
+            <button class="btn btn--sm btn--dark" type="submit">확인</button>
+          </div>
+          <div id="lookup-out" aria-live="polite"></div>
+        </form>
       </aside>
     </div>
 
@@ -97,6 +106,7 @@
       </dl>
       <div class="row" style="justify-content:center">
         <button class="btn btn--brand" id="again" type="button">새 민원 쓰기</button>
+        <button class="btn" id="track" type="button">처리 상황 보기</button>
       </div>
     </section>
   </main>
