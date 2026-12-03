@@ -119,3 +119,17 @@ test('물어보기: 중간답변·처리기간 연장 질문은 운영 기준 10
   assert.ok(r.topics.includes('Q12'));
   assert.ok(r.hits.slice(0, 4).some((h) => h.c.heading.includes('중간답변')));
 });
+
+test('화면 HTML: 모든 표의 행 칸 수가 머리글 칸 수와 같음', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  for (const f of readdirSync('public').filter((x) => x.endsWith('.html'))) {
+    const s = readFileSync(`public/${f}`, 'utf8');
+    for (const t of s.match(/<table>[\s\S]*?<\/table>/g) || []) {
+      const head = (t.match(/<th scope="col">/g) || []).length;
+      if (!head) continue;
+      for (const r of t.match(/<tr><th scope="row">[\s\S]*?<\/tr>/g) || []) {
+        assert.equal(1 + (r.match(/<td/g) || []).length, head, `${f}: ${r.slice(0, 60)}`);
+      }
+    }
+  }
+});
