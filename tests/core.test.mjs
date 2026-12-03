@@ -149,3 +149,10 @@ test('시연용 실제 사례: 16건, 개인정보(전화·주민번호·이메�
   assert.match(js, /toDataURL\('image\/jpeg'/); // 다시 그려 EXIF(촬영 위치) 제거
   assert.doesNotMatch(js.slice(js.indexOf("api('/api/classify'"), js.indexOf("api('/api/classify'") + 120), /photos/); // 사진은 AI 로 보내지 않음
 });
+
+test('결합 규칙: AI 단계가 응답의 stage(결합 결과)를 덮어쓰지 않는다', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync('api/classify.js', 'utf8');
+  assert.match(src, /const \{ basisIds, basisNote: note, stage: _aiStage, \.\.\.rest \} = ai\.json;/);
+  assert.ok(src.indexOf('...body,') > src.indexOf('stage,\n    lexiconStage'), '응답 순서 확인');
+});

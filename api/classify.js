@@ -156,7 +156,8 @@ export default async function handler(req, res) {
   let basisDropped = [];
   if (ai.ok) {
     stage = ai.json.stage === lex.stage ? lex.stage : '검토필요';
-    const { basisIds, basisNote: note, ...rest } = ai.json;
+    // AI 의 stage 는 aiStage 로만 보낸다 — body 에 남기면 아래 응답에서 결합 결과(stage)를 덮어쓴다
+    const { basisIds, basisNote: note, stage: _aiStage, ...rest } = ai.json;
     body = rest;
     const checked = checkBasis(basisIds);
     basis = checked.valid;
