@@ -80,6 +80,12 @@ LAWMAKING_OC=
 DATA_GO_KR_KEY=
 ```
 
+## 제출물(15주차 발표)
+
+- [최종_기획서.md](최종_기획서.md) — 발표 8개 항목에 맞춘 최종 기획서
+- [docs/발표/발표자료.pptx](docs/발표/발표자료.pptx) — 15분 발표 자료(슬라이드 메모에 발표 대본·예상 질문)
+- 웹사이트: https://teamproject04kmu.vercel.app
+
 ## 시험
 
 ```bash
