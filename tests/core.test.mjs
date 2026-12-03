@@ -133,3 +133,19 @@ test('화면 HTML: 모든 표의 행 칸 수가 머리글 칸 수와 같음', as
     }
   }
 });
+
+test('시연용 실제 사례: 16건, 개인정보(전화·주민번호·이메일) 없음, 사진 처리 코드', async () => {
+  const { REAL_CASES } = await import('../public/assets/real-cases.js');
+  assert.equal(REAL_CASES.length, 16);
+  for (const c of REAL_CASES) {
+    assert.match(c.no, /^2026\d{4}-\d{5}$/);
+    assert.ok(c.body.length > 50 && c.body.length < 600, c.no);
+    assert.doesNotMatch(c.body + c.title, /0\d{1,2}-\d{3,4}-\d{4}|\d{6}-\d{7}|@[a-z]/i, c.no);
+    assert.ok(new Date(c.interim.replace(' ', 'T')) > new Date(c.at.replace(' ', 'T')), c.no);
+  }
+  const { readFileSync } = await import('node:fs');
+  const js = readFileSync('public/assets/citizen.js', 'utf8');
+  assert.match(js, /MAX_PHOTOS = 3/);
+  assert.match(js, /toDataURL\('image\/jpeg'/); // 다시 그려 EXIF(촬영 위치) 제거
+  assert.doesNotMatch(js.slice(js.indexOf("api('/api/classify'"), js.indexOf("api('/api/classify'") + 120), /photos/); // 사진은 AI 로 보내지 않음
+});

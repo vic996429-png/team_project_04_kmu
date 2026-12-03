@@ -61,3 +61,31 @@
 .lookup__row .btn { flex: none; white-space: nowrap; }
 .tryit--real { margin-top: var(--x3); }
 .my-link { margin-top: var(--x3); width: 100%; justify-content: center; }
+
+/* 사진 첨부 */
+.label { display: block; font: var(--t4); font-weight: 700; margin-bottom: var(--x1_5); }
+.photo { display: flex; flex-wrap: wrap; gap: var(--x2); align-items: stretch; }
+.photo__add { position: relative; width: 96px; height: 96px; border: 1.5px dashed var(--line-strong, #9aa4b2); border-radius: var(--r2); display: grid; place-content: center; justify-items: center; gap: 2px; cursor: pointer; color: var(--fg-brand-text); background: var(--bg-layer-default); text-align: center; }
+.photo__add[hidden] { display: none; }
+.photo__add span { font-size: 24px; line-height: 1; }
+.photo__add b { font: var(--t3); font-weight: 700; }
+.photo__add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.photo__add:focus-within { outline: 3px solid var(--focus, #1a5fd0); outline-offset: 2px; }
+.photo__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--x2); }
+.photo__list li { position: relative; width: 96px; height: 96px; border-radius: var(--r2); overflow: hidden; background: var(--bg-layer-fill); }
+.photo__list img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo__list--view li { width: 140px; height: 105px; }
+.photo__del { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.72); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+.photo__help { display: block; margin-top: var(--x1_5); }
+
+/* 실제 사례 고르기 */
+.real__row { flex-wrap: nowrap; margin-top: var(--x1_5); }
+.real__row .select { min-width: 0; flex: 1; padding: var(--x2); font: var(--t3); }
+.real__row .btn { flex: none; }
+.real__info { margin-top: var(--x2); padding: var(--x2_5) var(--x3); border-radius: var(--r2); background: var(--bg-layer-fill); font: var(--t3); }
+.real__memo { margin: 0 0 var(--x1_5); font-weight: 800; color: var(--fg-brand-text); }
+.real__dl { margin: 0; display: grid; gap: var(--x1); }
+.real__dl div { display: grid; grid-template-columns: 56px 1fr; gap: var(--x1_5); }
+.real__dl dt { color: var(--fg-neutral-subtle); }
+.real__dl dd { margin: 0; }
+.real__point { margin: var(--x2) 0 0; }

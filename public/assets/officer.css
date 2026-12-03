@@ -141,3 +141,9 @@
 .final { padding: var(--x3); border-radius: var(--r2); background: var(--bg-positive-weak, #eaf6ef); font: var(--t3); }
 .final p { margin: var(--x1_5) 0 0; white-space: pre-wrap; }
 .final-form { margin-top: var(--x4); padding-top: var(--x3); border-top: 1px solid var(--stroke-neutral-weak); }
+
+/* 첨부 사진 — 원문처럼 눌러야 열린다 */
+.veil--photo { min-height: 0; }
+.photo__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--x2); }
+.photo__list li { width: 160px; height: 120px; border-radius: var(--r2); overflow: hidden; background: var(--bg-layer-fill); }
+.photo__list img { width: 100%; height: 100%; object-fit: cover; display: block; }

@@ -84,13 +84,20 @@ function nextId(list) {
   const n = list.filter((c) => c.id.includes(ymd)).length + 1;
   return `SB-${ymd}-${String(n).padStart(3, '0')}`;
 }
+// 첨부 사진은 민원 목록과 따로 저장한다(목록을 가볍게 유지). 저장 공간이 모자라면 글만 접수한다
+const PHOTO_KEY = (id) => `sbf.photo.${id}`;
+export function getPhotos(id) { try { return JSON.parse(localStorage.getItem(PHOTO_KEY(id)) || '[]'); } catch { return []; } }
+function savePhotos(id, photos) { try { localStorage.setItem(PHOTO_KEY(id), JSON.stringify(photos)); return true; } catch { return false; } }
+
 export function addComplaint(data) {
   const list = getComplaints();
-  const c = { id: nextId(list), createdAt: new Date().toISOString(), officerStage: null, officerReason: null, decidedAt: null, mine: true, ...data };
+  const { photos, ...rest } = data;
+  const c = { id: nextId(list), createdAt: new Date().toISOString(), officerStage: null, officerReason: null, decidedAt: null, mine: true, ...rest };
+  if (photos?.length) { c.photoCount = photos.length; c.photoSaved = savePhotos(c.id, photos); }
   c.dept = DEPTS[c.category] || DEPTS.기타;
   list.unshift(c);
   write(K.list, list);
-  appendLog({ complaintId: c.id, actor: '민원인', action: '접수', choice: c.citizenChoice || '바로 접수', input: c.masked || '' });
+  appendLog({ complaintId: c.id, actor: '민원인', action: '접수', choice: c.citizenChoice || '바로 접수', input: c.masked || '', ...(c.photoCount ? { photos: c.photoCount } : {}) });
   if (c.stage) appendLog({ complaintId: c.id, actor: 'AI', action: 'AI 표시', toStage: c.stage, lexiconStage: c.lexiconStage, aiStage: c.aiStage, provider: c.provider || (c.demo ? '시연 값' : null), model: c.model || null });
   autoReceipt(c.id);
   return getComplaint(c.id);
@@ -292,6 +299,7 @@ export function seedIfEmpty(force = false) {
   if (!force && (read(K.seeded, false) || getComplaints().length)) { seedInterim(); seedAuto(); runAutoNotices(); return; }
   // R8: 초기화해도 판단 이력은 지우지 않고, 초기화했다는 줄을 덧붙인다(덧붙이기 전용 원칙)
   if (force) {
+    getComplaints().forEach((x) => localStorage.removeItem(PHOTO_KEY(x.id)));
     localStorage.removeItem(K.list); localStorage.removeItem(K.manual);
     appendLog({ actor: '관리자', action: '시연 데이터 초기화', reason: '민원 목록을 가상 예시 10건으로 되돌림(이력은 보존)' });
   }

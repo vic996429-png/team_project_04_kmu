@@ -64,6 +64,18 @@
             <textarea class="textarea" id="text" name="text" maxlength="4000" required placeholder="언제, 어디서, 무엇이 불편한지 적어 주시면 더 빨리 처리할 수 있습니다."></textarea>
             <div class="help"><span id="text-err" class="err" role="alert"></span><span><span id="count">0</span> / 4,000자</span></div>
           </div>
+          <div class="field">
+            <span class="label" id="photo-label">사진 첨부 <small class="muted">(선택 · 최대 3장)</small></span>
+            <div class="photo" id="photo">
+              <label class="photo__add" for="photo-input">
+                <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp,image/heic" multiple aria-describedby="photo-help">
+                <span aria-hidden="true">＋</span><b>사진 고르기</b>
+              </label>
+              <ul class="photo__list" id="photo-list" aria-label="첨부한 사진"></ul>
+            </div>
+            <p class="help photo__help" id="photo-help">현장 사진이 있으면 더 빨리 처리할 수 있어요. 사진 속 위치정보(촬영 장소)는 지우고 올려요. 얼굴·차량번호가 보이지 않게 찍어 주세요. 사진은 AI에 보내지 않아요.</p>
+            <span class="err" id="photo-err" role="alert"></span>
+          </div>
           <div class="draftbar"><span class="small muted" id="draft-state" role="status"></span><button class="linkbtn" type="button" id="draft-clear" hidden>작성 중인 글 지우기</button></div>
           <button class="btn btn--brand btn--lg btn--block" id="submit" type="submit">민원 접수하기</button>
         </form>
@@ -86,12 +98,13 @@
           </div>
         </div>
         <div class="tryit tryit--real">
-          <p class="small muted">실제 성북구 민원으로 채우기 <span class="badge">실제 공개 글 요약</span></p>
-          <div class="row">
-            <button class="btn btn--sm btn--ghost" type="button" data-sample="4">보도경계석 원상회복 요구</button>
-            <button class="btn btn--sm btn--ghost" type="button" data-sample="5">구청 협의 규탄</button>
+          <label class="small muted" for="real-pick">실제 성북구 민원으로 채우기 <span class="badge">실제 공개 글 요약 16건</span></label>
+          <div class="row real__row">
+            <select class="select" id="real-pick"><option value="">사례를 고르세요</option></select>
+            <button class="btn btn--sm btn--dark" type="button" id="real-fill">채우기</button>
           </div>
-          <p class="small muted">출처: 성북구청 누리집 「구청장에게 바란다」 2026.11.19.·11.20. 답변 공개 글(작성자·연락처 제외, 본문은 줄여 옮김)</p>
+          <div class="real__info" id="real-info" hidden></div>
+          <p class="small muted">출처: 성북구청 누리집 「구청장에게 바란다」 답변 공개 글(2026.12.4. 확인). 작성자·연락처·공무원 이름은 옮기지 않고 본문은 줄여 옮김</p>
         </div>
         <a class="btn btn--ghost my-link" href="/my">내 민원 처리 과정 보기 →</a>
       </aside>

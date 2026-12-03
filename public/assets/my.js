@@ -2,12 +2,19 @@
 // 내부 단계(정상·검토필요·차단후보)는 보여 주지 않는다. 표현을 가린 채 처리하기로 확정됐을 때만 그 사실과 소명 방법을 알린다.
 import {
   esc, fmt, isoDay, getComplaints, getComplaint, seedIfEmpty, snackbar, safeTitleOf, taped,
-  dueOf, deptOf, statusOf, statusStep, STATUS_STEPS, AUTO_BY, addObjection, effectiveStage, originalDue,
+  dueOf, deptOf, getPhotos, statusOf, statusStep, STATUS_STEPS, AUTO_BY, addObjection, effectiveStage, originalDue,
 } from './store.js';
 
 seedIfEmpty();
 const $ = (s, el = document) => el.querySelector(s);
 const OBJECTION_DAYS = 7; // [팀 설계안]
+
+function photosHtml(c) {
+  if (!c.photoCount) return '';
+  const ps = getPhotos(c.id);
+  if (!ps.length) return '<p class="small muted">사진은 저장 공간이 부족해 함께 접수되지 않았어요.</p>';
+  return `<ul class="photo__list photo__list--view" aria-label="첨부한 사진">${ps.map((p, i) => `<li><img src="${p.src}" alt="첨부 사진 ${i + 1}" width="${p.w}" height="${p.h}" loading="lazy"></li>`).join('')}</ul>`;
+}
 
 function rows() {
   const mine = getComplaints().filter((c) => c.mine);
@@ -52,7 +59,7 @@ function detail(id) {
       ${STATUS_STEPS.map((s, i) => `<li class="${i < step ? 'is-done' : i === step ? 'is-now' : ''}"${i === step ? ' aria-current="step"' : ''}><span class="steps__dot" aria-hidden="true">${i < step || (i === step && i === 3) ? '✓' : i + 1}</span><b>${s}</b><span class="small muted">${times[i] ? fmt(times[i]) : '—'}</span></li>`).join('')}
     </ol>
 
-    <details class="post__body"><summary>내가 쓴 내용</summary><p class="prose">${esc(c.original || '')}</p></details>
+    <details class="post__body"><summary>내가 쓴 내용${c.photoCount ? ` · 사진 ${c.photoCount}장` : ''}</summary><p class="prose">${esc(c.original || '')}</p>${photosHtml(c)}</details>
     ${masked ? `<div class="notice-card"><b>표현 일부를 가린 채 처리하고 있어요</b><span>민원은 그대로 접수됐고 처리 기한도 같아요. 거친 표현만 담당자 화면에서 가려졌어요. 이 결정에 의견이 있으면 ${objDeadline ? isoDay(objDeadline) : ''}까지 알려 주세요 [팀 설계안].</span></div>` : ''}
     ${canObject ? `<form class="objection" id="obj"><label for="obj-text" class="small">의견(소명)</label><textarea class="textarea" id="obj-text" rows="2" maxlength="500" placeholder="예: 화가 나서 쓴 표현이고, 요청은 도로 보수입니다."></textarea><div class="row"><button class="btn btn--sm btn--dark" type="submit">의견 보내기</button></div></form>` : ''}
     ${c.objections?.length ? `<p class="small">보낸 의견 ${c.objections.length}건 — 담당자가 다시 검토합니다.</p>` : ''}

@@ -5,7 +5,7 @@ import {
   highlight, isManual, isOpenByDefault, safeTitleOf, seedIfEmpty, snackbar, stageBadge, taped,
   ESC_STEPS, escalate, markObjection, getLog,
   OFFICER_KINDS, EXTEND_REASONS, NOT_EXTEND_REASONS, addInterim, dueOf, originalDue, maxExtendedDue, isoDay,
-  AUTO_BY, deptOf, addFinalAnswer, statusOf,
+  AUTO_BY, deptOf, addFinalAnswer, statusOf, getPhotos,
 } from './store.js';
 
 seedIfEmpty();
@@ -118,6 +118,12 @@ function renderDetail() {
           </div>`}
       ${c.firstText ? `<p class="small muted">민원인이 안내 창을 보고 고쳐 낸 글입니다(${esc(c.citizenChoice)}).</p>` : ''}
     </div>
+    ${c.photoCount ? `<div class="d-sec">
+      <h3>첨부 사진 <span class="badge">${c.photoCount}장</span></h3>
+      ${getPhotos(c.id).length
+        ? `<div class="veil veil--photo" id="pveil"><div class="veil__cta"><button class="btn btn--sm btn--dark" id="reveal-photo" type="button">사진 보기</button><span class="small muted">사진은 AI가 살펴보지 않았습니다. 열람 기록이 남습니다.</span></div></div>`
+        : '<p class="small muted">민원인 브라우저의 저장 공간이 부족해 사진이 저장되지 않았습니다.</p>'}
+    </div>` : ''}
 
     <details class="d-sec d-fold">
       <summary>판단 경로</summary>
@@ -168,6 +174,11 @@ function renderDetail() {
     if ($('#terms', box)) $('#terms', box).textContent = terms.join(', ');
     appendLog({ complaintId: c.id, actor: '담당자', action: '원문 보기', aiStage: c.stage ?? null });
     $('#re-veil', box).addEventListener('click', () => { renderDetail(); $('#reveal', box)?.focus(); });
+  });
+  $('#reveal-photo', box)?.addEventListener('click', () => {
+    const ps = getPhotos(c.id);
+    $('#pveil', box).outerHTML = `<ul class="photo__list photo__list--view" aria-label="첨부 사진">${ps.map((p, i) => `<li><img src="${p.src}" alt="민원인 첨부 사진 ${i + 1}" width="${p.w}" height="${p.h}"></li>`).join('')}</ul>`;
+    appendLog({ complaintId: c.id, actor: '담당자', action: '사진 보기', aiStage: c.stage ?? null });
   });
   bindEscalation(c, box);
   bindInterim(c, box);
