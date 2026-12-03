@@ -33,7 +33,7 @@ const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#bundle-dl'
 await p.goto(B + '/admin', { waitUntil: 'networkidle' });
 const adm = await p.textContent('body');
 if (!/처리 단계 4/.test(adm)) throw new Error('판단 이력에 단계 기록 없음');
-await p.waitForSelector('#conn li .conn__dot'); step('관리·감독 이력·연결 상태');
+await p.click('.admin__side > summary'); await p.waitForSelector('#conn li .conn__dot'); step('관리·감독 이력·연결 상태');
 // 4 물어보기
 await p.click('#ask-fab'); await p.fill('#ask-input', '처리 기한은 며칠인가요?'); await p.press('#ask-input', 'Enter');
 await p.waitForSelector('.ask__srcs', { timeout: 10000 }); step('물어보기 답변·근거 문서');

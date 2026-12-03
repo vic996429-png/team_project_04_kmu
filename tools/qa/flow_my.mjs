@@ -1,0 +1,64 @@
+import { chromium } from 'playwright-core';
+const B = process.argv[2] || 'http://localhost:3000';
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) errs.push(m.text()); });
+const ok = (m) => console.log('✓', m);
+const fail = (m) => { throw new Error(m); };
+// 1 실제 민원으로 접수
+await p.goto(B + '/write', { waitUntil: 'networkidle' });
+await p.click('[data-sample="4"]');
+if (!/보도경계석/.test(await p.inputValue('#title'))) fail('실제 민원 채우기 실패');
+ok('실제 성북구 민원 예시로 채움');
+await p.click('button[type=submit]');
+await p.waitForSelector('#done:not([hidden])', { timeout: 15000 }).catch(async () => { if (await p.isVisible('#guide[open]')) { await p.click('text=그대로 제출'); await p.waitForSelector('#done:not([hidden])'); } });
+const id = (await p.textContent('#done-id')).trim();
+if (!/접수 확인 안내/.test(await p.textContent('#done-msg'))) fail('접수 화면 문구');
+ok('접수 ' + id);
+// 2 내 민원
+await p.click('#track');
+await p.waitForURL(/\/my#/);
+await p.waitForSelector('.post');
+let t = await p.textContent('#detail');
+if (!/중간답변 \(자동\)/.test(t) || !/도로과에 배정/.test(t) || !/접수 확인/.test(t)) fail('자동 접수 확인 없음: ' + t.slice(0, 300));
+if (/차단후보|검토필요|정상/.test(t.replace(/정상적/g, ''))) fail('내부 단계 노출');
+if ((await p.locator('.steps li.is-done').count()) < 1) fail('단계 표시');
+if (!(await p.textContent('#my-rows')).includes(id)) fail('내가 쓴 글 목록');
+ok('내 민원: 자동 접수 확인(배정 부서·기한), 단계, 목록, 내부 단계 숨김');
+// 3 담당자: 확정 + 최종 답변
+await p.goto('about:blank'); await p.goto(B + '/officer#' + id, { waitUntil: 'networkidle' });
+const it = await p.textContent('.interim');
+if (!/안심 민원 필터\(자동\)/.test(it)) fail('담당자 화면 자동 표시');
+await p.click('#change'); await p.check('input[name=stage][value=정상]'); await p.click('#change-form button[type=submit]'); await p.waitForTimeout(300);
+await p.fill('#ftext', '1. 관심에 감사드립니다.\n2. 현장을 확인해 임시 안전시설을 설치했습니다. (시험)');
+await p.click('#final-form button[type=submit]'); await p.waitForTimeout(300);
+if (!/최종 답변 ·/.test(await p.textContent('.interim'))) fail('최종 답변 저장');
+ok('담당자: 단계 확정, 최종 답변 보내기');
+await p.goto(B + '/my#' + id, { waitUntil: 'networkidle' });
+t = await p.textContent('#detail');
+if (!/완료\(답변\)/.test(t) || !/최종답변/.test(t) || !/임시 안전시설/.test(t)) fail('내 민원 완료 표시');
+if ((await p.locator('.steps li.is-done').count()) !== 4 && (await p.locator('.steps li.is-done, .steps li.is-now').count()) !== 4) fail('4단계 완료');
+ok('내 민원: 완료(답변), 최종답변 표시');
+// 4 시연 예시 조회
+await p.click('[data-id="SB-DEMO-003"]'); await p.waitForTimeout(200);
+if (!/한 차례 연장/.test(await p.textContent('#detail'))) fail('연장 민원 조회');
+await p.click('[data-id="SB-DEMO-002"]'); await p.waitForTimeout(200);
+if (!/교통행정과/.test(await p.textContent('#detail'))) fail('답변 완료 예시');
+ok('시연 예시 조회(연장·답변 완료)');
+// 5 관리·감독 — 시연 민원 하나의 AI 단계를 담당자가 바꿈
+await p.goto('about:blank'); await p.goto(B + '/officer#SB-DEMO-004', { waitUntil: 'networkidle' });
+await p.click('#change'); await p.check('input[name=stage][value=검토필요]'); await p.click('#change-form button[type=submit]'); await p.waitForTimeout(300);
+await p.goto(B + '/admin', { waitUntil: 'networkidle' });
+const ai = await p.textContent('#stats-ai');
+if (!/판단 재검률/.test(ai)) fail('재검률');
+if (!(await p.textContent('#recheck')).includes('SB-DEMO-004')) fail('재검 사례에 방금 바꾼 민원 없음');
+await p.check('input[name=burden][value="4"]'); await p.click('#burden button[type=submit]'); await p.waitForTimeout(200);
+if (!/4\.0/.test(await p.textContent('#stats-protect'))) fail('체감 부담 평균');
+if (!/필터\(자동\)/.test(await p.textContent('#interim-rows'))) fail('자동 중간답변 목록');
+ok('관리·감독: 재검률·재검 사례, 체감 부담 응답, 자동 중간답변 목록');
+const about = await (await p.goto(B + '/about')).text();
+if (/수정 수용률|원문 열람 비율|소명 제출|처리 기한 준수율|담당자 판단 변경률/.test(about.slice(about.indexOf('id="kpi"'), about.indexOf('id="risk"')))) fail('성과지표 정리 안 됨');
+if (!/판단 재검률/.test(about) || !/담당자 체감 부담/.test(about)) fail('성과지표 2개');
+ok('성과지표: 판단 재검률·담당자 체감 부담만');
+console.log(errs.length ? 'ERR ' + errs.join(' | ') : '콘솔 오류 0');
+await b.close();

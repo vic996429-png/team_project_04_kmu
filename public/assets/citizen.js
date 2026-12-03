@@ -34,6 +34,9 @@ const SAMPLES = [
   ['쓰레기 수거 지연', '환경·청소', '벌써 세 번째 신고입니다. 도대체 일을 하긴 하는 건가요? 골목에 쓰레기가 일주일째 쌓여 있습니다.'],
   ['주차 단속 문의', '교통·주차', '단속하시는 분들은 세금으로 월급 받으면서 하루 종일 놀고만 계시네요. 우리 집 앞 불법주차는 왜 안 잡나요?'],
   ['민원 처리 지연', '기타', '씨발 민원 넣은 지 한 달인데 아직도 안 고쳐? 내일까지 안 되면 찾아가서 가만 안 둔다.'],
+  // [실제 공개 민원 요약] 성북구청 누리집 「구청장에게 바란다」 답변 후 공개 글(작성자·연락처 제외, 본문은 줄여 옮김)
+  ['무단 제거된 보도경계석의 즉각 원상회복 및 안전조치 요구', '도로·시설', '아파트 정문 앞 보도경계석이 제거된 채 오랫동안 방치되어 있습니다. 이 구간은 초·중·고 학생들의 통학로라 안전사고 위험이 큽니다. 즉시 원상회복 대신 공사 진행 중이라며 안전을 미룬다는 어처구니 없는 답변을 받았기에 즉각적인 선조치 후 법적조치를 다시 요구합니다. 경계석 제거의 법적 근거와 허가 여부를 공개하고, 즉시 원상회복하거나 같은 수준의 안전시설을 설치해 주십시오.'],
+  ['승인해 준 공사를 민원으로 흔드는 성북구청의 협의를 규탄합니다', '기타', '구청이 인근 건물 측 요구를 이유로 이미 승인된 사업의 설계·시공 변경을 사업주체와 협의하고 있다고 들었습니다. 승인된 사업을 임의로 바꾸지 말고, 협의 내역과 근거를 공개하며, 입주가 늦어지면 그 책임이 어디에 있는지 밝혀 주십시오. 공사를 방해하는 행위에는 엄정히 대응해 주시기 바랍니다.'],
 ];
 
 // 작성 중인 글은 이 브라우저에만 잠시 저장한다(접수하면 지움). 새로 고침·실수로 닫아도 글을 잃지 않게 한다
@@ -181,23 +184,7 @@ $('#again').addEventListener('click', () => {
   title.focus();
 });
 
-// ── 내 민원 처리 상황(접수번호로 조회) — 내부 단계는 보여 주지 않고, 처리 기한과 중간답변만 보여 준다
-function showStatus(id) {
-  const out = document.querySelector('#lookup-out');
-  const c = getComplaint(String(id || '').trim().toUpperCase());
-  if (!c) { out.innerHTML = '<p class="small err">그 접수번호의 민원이 없어요. 이 시제품은 이 브라우저에서 낸 민원과 가상 예시만 조회돼요.</p>'; return; }
-  const interim = c.interim || [];
-  out.innerHTML = `<div class="lookup__res">
-    <p class="small"><b>${taped(safeTitleOf(c))}</b><br><span class="muted">${fmt(c.createdAt)} 접수 · ${c.answeredAt ? '답변 완료' : '처리 중'}</span></p>
-    <p class="small">처리 기한 <b>${isoDay(dueOf(c))}</b>${c.extension ? ' (한 차례 연장)' : ''}</p>
-    ${interim.length ? `<ol class="lookup__list">${interim.map((i) => `<li><span class="pill">${esc(i.kind)}</span> <span class="small muted">${fmt(i.at)}</span><p class="small">${esc(i.text)}</p>${i.reason ? `<p class="small muted">연장 사유: ${esc(i.reason.replace(/\s*\(.*\)$/, ''))} · 예정일 ${esc(i.due)}</p>` : ''}</li>`).join('')}</ol>` : '<p class="small muted">아직 중간답변이 없어요.</p>'}
-  </div>`;
-}
-document.querySelector('#lookup')?.addEventListener('submit', (e) => { e.preventDefault(); showStatus(document.querySelector('#lookup-id').value); });
+// 접수 뒤 「처리 과정 보기」 → 내 민원 화면
 document.querySelector('#track')?.addEventListener('click', () => {
-  const id = document.querySelector('#done-id').textContent;
-  document.querySelector('#lookup-id').value = id;
-  document.querySelector('#again').click();
-  showStatus(id);
-  document.querySelector('#lookup').scrollIntoView({ behavior: 'smooth' });
+  location.href = `/my#${document.querySelector('#done-id').textContent}`;
 });

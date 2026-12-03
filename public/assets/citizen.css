@@ -59,3 +59,5 @@
 .lookup__list li { padding: var(--x2_5); border-radius: var(--r2); background: var(--bg-layer-fill); }
 .lookup__list p { margin: var(--x1) 0 0; }
 .lookup__row .btn { flex: none; white-space: nowrap; }
+.tryit--real { margin-top: var(--x3); }
+.my-link { margin-top: var(--x3); width: 100%; justify-content: center; }

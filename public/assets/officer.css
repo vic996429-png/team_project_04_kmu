@@ -136,3 +136,8 @@
 .interim__form { display: grid; gap: var(--x2); margin-top: var(--x2); }
 .interim__ext { display: grid; gap: var(--x1_5); }
 .interim__ext[hidden] { display: none; }
+
+.pill--auto { background: var(--bg-brand-weak); color: var(--fg-brand-text); }
+.final { padding: var(--x3); border-radius: var(--r2); background: var(--bg-positive-weak, #eaf6ef); font: var(--t3); }
+.final p { margin: var(--x1_5) 0 0; white-space: pre-wrap; }
+.final-form { margin-top: var(--x4); padding-top: var(--x3); border-top: 1px solid var(--stroke-neutral-weak); }

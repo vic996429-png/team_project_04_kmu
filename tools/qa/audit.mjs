@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';
 
 const BASE = process.argv[2] || 'http://localhost:3000';
-const PAGES = ['/', '/write', '/officer', '/admin', '/about', '/nope-404'];
+const PAGES = ['/', '/write', '/my', '/my#SB-DEMO-002', '/officer', '/admin', '/about', '/nope-404'];
 const axe = readFileSync(new URL('./node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const out = [];

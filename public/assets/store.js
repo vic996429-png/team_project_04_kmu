@@ -1,7 +1,7 @@
 // 브라우저 저장소(localStorage) — 시연용. 실제 민원·개인정보는 넣지 않는다(기획 제약 R4-5).
 // 판단 이력은 덧붙이기만 한다. 각 줄에 앞 줄의 지문(해시)을 넣어, 중간을 고치면 관리자 화면에서 드러난다.
 
-const K = { list: 'sbf.complaints', log: 'sbf.log', manual: 'sbf.manual', seeded: 'sbf.seeded.v1', interim: 'sbf.interim.v1' };
+const K = { list: 'sbf.complaints', log: 'sbf.log', manual: 'sbf.manual', seeded: 'sbf.seeded.v1', interim: 'sbf.interim.v1', auto: 'sbf.auto.v2' };
 export const STAGES = ['정상', '검토필요', '차단후보'];
 export const CHANGE_REASONS = ['문맥상 정당한 요구임', '표현 수위가 AI 판단보다 낮음', '표현 수위가 AI 판단보다 높음', '1·2차 판단이 엇갈려 직접 확인함', '기타'];
 
@@ -86,12 +86,14 @@ function nextId(list) {
 }
 export function addComplaint(data) {
   const list = getComplaints();
-  const c = { id: nextId(list), createdAt: new Date().toISOString(), officerStage: null, officerReason: null, decidedAt: null, ...data };
+  const c = { id: nextId(list), createdAt: new Date().toISOString(), officerStage: null, officerReason: null, decidedAt: null, mine: true, ...data };
+  c.dept = DEPTS[c.category] || DEPTS.기타;
   list.unshift(c);
   write(K.list, list);
   appendLog({ complaintId: c.id, actor: '민원인', action: '접수', choice: c.citizenChoice || '바로 접수', input: c.masked || '' });
   if (c.stage) appendLog({ complaintId: c.id, actor: 'AI', action: 'AI 표시', toStage: c.stage, lexiconStage: c.lexiconStage, aiStage: c.aiStage, provider: c.provider || (c.demo ? '시연 값' : null), model: c.model || null });
-  return c;
+  autoReceipt(c.id);
+  return getComplaint(c.id);
 }
 export function decide(id, stage, reason) {
   const list = getComplaints();
@@ -173,7 +175,12 @@ export function dueDate(iso, days = 7) {
 // · 연장은 처리기간의 범위에서 한 차례. 다시 연장하려면 민원인 동의가 필요(시제품은 지원하지 않음)
 // · 단순 업무과중, 담당자 지정 지연·부재는 연장 사유가 될 수 없음 → 확정 이후 3단계 「담당자 분리」로 처리를 늦추지 않음
 // · 연장하면 사유와 처리완료 예정일을 지체 없이 민원인에게 알림
-export const INTERIM_KINDS = ['처리 진행 안내', '처리기간 연장 통지'];
+export const INTERIM_KINDS = ['접수 확인', '처리 진행 안내', '처리기간 연장 통지'];
+export const OFFICER_KINDS = ['처리 진행 안내', '처리기간 연장 통지']; // 「접수 확인」은 필터가 자동으로 보냄
+export const AUTO_BY = '안심 민원 필터(자동)';
+// 분야 → 처리 부서(시제품 배정 예시. 실제 배정 기준은 구청 사무분장에 따름 [확인 필요])
+export const DEPTS = { '도로·시설': '도로과', '교통·주차': '교통행정과', '환경·청소': '청소행정과', 복지: '복지정책과', 기타: '감사담당관(부서 배정 전)' };
+export const deptOf = (c) => c.dept || DEPTS[c.category] || DEPTS.기타;
 export const EXTEND_REASONS = [
   '관계 기관·부서의 협조가 필요한 경우 (시행령 제21조제1항제1호)',
   '사실관계 또는 현장 확인이 필요한 경우 (같은 항 제2호)',
@@ -186,7 +193,7 @@ export function originalDue(c) { return dueDate(c.createdAt); }
 export function maxExtendedDue(c) { return dueDate(originalDue(c).toISOString()); } // 처리기간(7일) 범위에서 한 차례
 export function dueOf(c) { return c.extension?.due ? new Date(`${c.extension.due}T23:59:59`) : originalDue(c); }
 export { isoDay };
-export function addInterim(id, { kind, text, reason = null, due = null, actor = '담당자', at = null }) {
+export function addInterim(id, { kind, text, reason = null, due = null, actor = '담당자', at = null, by = '담당자' }) {
   const list = getComplaints();
   const c = list.find((x) => x.id === id);
   if (!c) return { ok: false, error: '민원을 찾을 수 없습니다.' };
@@ -200,12 +207,63 @@ export function addInterim(id, { kind, text, reason = null, due = null, actor = 
     if (due <= isoDay(originalDue(c))) return { ok: false, error: '처리완료 예정일은 원래 처리 기한보다 뒤여야 합니다.' };
     if (due > isoDay(maxExtendedDue(c))) return { ok: false, error: `처리기간의 범위(7일) 안에서만 연장할 수 있습니다. 가장 늦은 날: ${isoDay(maxExtendedDue(c))}` };
   }
-  const item = { at: at || new Date().toISOString(), kind, text: String(text).trim().slice(0, 1000), reason, due };
+  const item = { at: at || new Date().toISOString(), kind, text: String(text).trim().slice(0, 1000), reason, due, by, dept: deptOf(c) };
   c.interim = [...(c.interim || []), item];
   if (kind === '처리기간 연장 통지') c.extension = { at: item.at, reason, due };
   write(K.list, list);
   appendLog({ complaintId: id, actor, action: `중간답변 · ${kind}`, reason: kind === '처리기간 연장 통지' ? `${reason} → 예정일 ${due}` : null });
   return { ok: true, complaint: c };
+}
+
+// ── 자동 중간답변: 지금 감사담당관이 손으로 남기는 「기한 내에 답변하겠다」 안내를 필터가 대신 보낸다 ──
+// · 접수 즉시: 배정 부서·처리 기한을 담은 「접수 확인」
+// · 기한 2일 전까지 답변이 없으면: 「처리 진행 안내」 + 담당자에게 연장 검토 알림
+// · 처리기간 연장은 법정 사유·예정일을 사람이 정해야 하므로 필터는 초안만 쓰고 담당자가 보낸다(시행령 제21조)
+// · 거친 표현이 있는 민원에도 같은 말투로 응대한다 — 담당자가 원문을 읽고 첫 응대를 하지 않아도 된다
+export function receiptText(c) {
+  return `안녕하십니까? 보내주신 민원은 ${deptOf(c)}에 배정되었습니다. 내용을 확인하여 처리 기한(${isoDay(dueOf(c))})까지 답변드리겠습니다. 감사합니다.`;
+}
+export function autoReceipt(id, at = null) {
+  const c = getComplaint(id);
+  if (!c || (c.interim || []).some((i) => i.kind === '접수 확인')) return;
+  addInterim(id, { kind: '접수 확인', by: AUTO_BY, actor: 'AI(자동 중간답변)', at, text: receiptText(c) });
+}
+export function runAutoNotices(now = Date.now()) {
+  for (const c of getComplaints()) {
+    if (c.finalAnswer || c.autoDueSent || c.extension) continue;
+    const days = Math.ceil((new Date(dueOf(c)).setHours(23, 59, 59) - now) / 864e5);
+    if (days > 2) continue;
+    addInterim(c.id, { kind: '처리 진행 안내', by: AUTO_BY, actor: 'AI(자동 중간답변)',
+      text: `안녕하십니까? 보내주신 민원은 ${deptOf(c)}에서 검토하고 있습니다. 처리 기한(${isoDay(dueOf(c))}) 안에 답변드리겠으며, 기한 안에 끝내기 어려우면 사유와 예정일을 따로 알려 드리겠습니다.` });
+    const list = getComplaints();
+    const x = list.find((y) => y.id === c.id);
+    x.autoDueSent = true; x.needsExtensionCheck = days >= 0;
+    write(K.list, list);
+  }
+}
+export function addFinalAnswer(id, text) {
+  const list = getComplaints();
+  const c = list.find((x) => x.id === id);
+  if (!c) return { ok: false, error: '민원을 찾을 수 없습니다.' };
+  if (!String(text || '').trim()) return { ok: false, error: '답변 내용을 적어 주세요.' };
+  c.finalAnswer = { at: new Date().toISOString(), dept: deptOf(c), text: String(text).trim().slice(0, 3000) };
+  c.answeredAt = c.finalAnswer.at;
+  c.needsExtensionCheck = false;
+  write(K.list, list);
+  appendLog({ complaintId: id, actor: '담당자', action: '최종 답변' });
+  return { ok: true, complaint: c };
+}
+// 민원인에게 보이는 진행 상태(구청장에게 바란다의 「답변」 칸과 같은 말)
+export const STATUS_STEPS = ['접수', '부서 배정', '검토 중', '답변 완료'];
+export function statusOf(c) {
+  if (c.finalAnswer) return '완료(답변)';
+  if (c.officerStage || c.escalation?.length || (c.interim || []).some((i) => i.by !== AUTO_BY)) return '처리중';
+  return '접수';
+}
+export function statusStep(c) {
+  if (c.finalAnswer) return 3;
+  if (statusOf(c) === '처리중') return 2;
+  return (c.interim || []).some((i) => i.kind === '접수 확인') ? 1 : 0;
 }
 
 // ── 수동 모드(AI 표시 일시 중지) ─────────────────
@@ -231,7 +289,7 @@ const SEED = [
 
 export function seedIfEmpty(force = false) {
   // 이미 넣었거나, 민원이 하나라도 있으면 덮어쓰지 않는다(이전 판 시연 데이터에는 중간답변만 덧붙임)
-  if (!force && (read(K.seeded, false) || getComplaints().length)) { seedInterim(); return; }
+  if (!force && (read(K.seeded, false) || getComplaints().length)) { seedInterim(); seedAuto(); runAutoNotices(); return; }
   // R8: 초기화해도 판단 이력은 지우지 않고, 초기화했다는 줄을 덧붙인다(덧붙이기 전용 원칙)
   if (force) {
     localStorage.removeItem(K.list); localStorage.removeItem(K.manual);
@@ -255,7 +313,28 @@ export function seedIfEmpty(force = false) {
   for (const c of [...list].reverse()) appendLog({ complaintId: c.id, actor: '시연 데이터', action: 'AI 표시', toStage: c.stage, lexiconStage: c.lexiconStage, aiStage: c.aiStage, provider: '시연 값' });
   write(K.seeded, true);
   write(K.interim, false);
+  write(K.auto, false);
   seedInterim();
+  seedAuto();
+  runAutoNotices();
+}
+
+// 시연 민원에 자동 접수 확인을 붙이고, 1건은 최종 답변까지 끝난 상태로(민원인 화면에서 처리 과정 전체를 보이기 위함)
+function seedAuto() {
+  if (read(K.auto, false)) return;
+  for (const c of getComplaints().filter((x) => x.seed)) {
+    if (!c.dept) { const list = getComplaints(); const x = list.find((y) => y.id === c.id); x.dept = DEPTS[x.category] || DEPTS.기타; write(K.list, list); }
+    autoReceipt(c.id, new Date(new Date(c.createdAt).getTime() + 5000).toISOString());
+  }
+  const p = getComplaint('SB-DEMO-002');
+  if (p && !p.finalAnswer) {
+    const list = getComplaints(); const x = list.find((y) => y.id === p.id);
+    x.finalAnswer = { at: new Date(new Date(p.createdAt).getTime() + 26 * 3600e3).toISOString(), dept: deptOf(x),
+      text: '1. 우리 구정에 관심을 주셔서 감사합니다.\n2. 불법주차 단속은 주정차 금지 구역 표지와 노면 표시를 기준으로 하며, 신고 위치는 다음 주부터 단속 순찰 구간에 넣겠습니다.\n3. 궁금한 점은 교통행정과로 문의해 주십시오. (시연용 가상 답변)' };
+    x.answeredAt = x.finalAnswer.at; write(K.list, list);
+    appendLog({ complaintId: p.id, actor: '시연 데이터', action: '최종 답변' });
+  }
+  write(K.auto, true);
 }
 
 // 시연용 「기존 중간답변」 2건 — 가로등(진행 안내), 도로 보수(현장 확인으로 연장 통지)
