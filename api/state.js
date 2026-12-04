@@ -66,6 +66,7 @@ function apply(state, op, out) {
       state.complaints = (op.complaints || []).slice(0, MAX_COMPLAINTS).map(clean);
       for (const e of op.log || []) chainAppend(state.log, e);
       state.manual = false;
+      state.burden = [];
       state.seeded = true;
       return;
     }
