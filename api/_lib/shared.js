@@ -40,7 +40,8 @@ export async function load({ fresh = false } = {}) {
   const r = await get(PATH, { access: 'private', useCache: false, token: token() }).catch((e) => { if (/not.?found/i.test(e.message)) return null; throw e; });
   if (!r || r.statusCode !== 200) { const out = { state: EMPTY(), etag: null }; cache = { ...out, at: Date.now() }; return structuredClone(out); }
   const state = JSON.parse(await streamText(r.stream));
-  const etag = r.blob.etag || r.headers.get('etag');
+  // CDN 이 압축하면 약한 ETag(W/"…")로 오므로, 조건부 저장에는 강한 ETag 로 바꿔 쓴다
+  const etag = String(r.blob.etag || r.headers.get('etag') || '').replace(/^W\//, '') || null;
   cache = { state, etag, at: Date.now() };
   return { state: structuredClone(state), etag };
 }
