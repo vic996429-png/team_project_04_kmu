@@ -63,7 +63,7 @@ export async function save(state, etag) {
     return r.etag;
   } catch (e) {
     cache = null;
-    if (/precondition|412|etag|conflict|already exists/i.test(`${e.name} ${e.message}`)) { const x = new Error('conflict'); x.conflict = true; throw x; }
+    if (/precondition|412|etag|conflict|already exists/i.test(`${e.name} ${e.message}`)) { const x = new Error('conflict', { cause: e }); x.conflict = true; throw x; }
     throw e;
   }
 }

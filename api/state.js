@@ -92,8 +92,10 @@ export default async function handler(req, res) {
   const ops = Array.isArray(body.ops) ? body.ops.slice(0, 60) : [];
   if (!ops.length) return send(res, 400, { error: 'ops 가 비어 있음' });
 
+  let lastErr = null; let lastEtag = null;
   for (let attempt = 0; attempt < 4; attempt++) {
     const { state, etag } = await load({ fresh: true });
+    lastEtag = etag;
     const out = { idMap: {}, skipped: [], denied: false };
     for (const op of ops) apply(state, op, out);
     if (out.denied) return send(res, 403, { shared: true, error: '초기화 코드가 맞지 않습니다', rev: state.rev });
@@ -103,9 +105,10 @@ export default async function handler(req, res) {
       await save(state, etag);
       return send(res, 200, { shared: true, backend, rev: state.rev, state, idMap: out.idMap, skipped: out.skipped });
     } catch (e) {
+      lastErr = e.cause?.message || e.message;
       if (!e.conflict) return send(res, 500, { shared: true, error: `저장 실패: ${e.message}` });
       await new Promise((r) => setTimeout(r, 80 + Math.random() * 200)); // 다른 사람이 먼저 저장함 → 다시 읽고 다시 적용
     }
   }
-  return send(res, 409, { shared: true, error: '동시에 저장하는 사람이 많아 잠시 뒤 다시 시도합니다' });
+  return send(res, 409, { shared: true, error: '동시에 저장하는 사람이 많아 잠시 뒤 다시 시도합니다', detail: { lastErr, etagSeen: lastEtag ? String(lastEtag).slice(0, 40) : null } });
 }
