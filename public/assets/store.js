@@ -1,12 +1,107 @@
-// 브라우저 저장소(localStorage) — 시연용. 실제 민원·개인정보는 넣지 않는다(기획 제약 R4-5).
+// 저장 — 공유 저장소(/api/state)에 연결되면 여러 사람이 같은 민원·판단 이력을 본다. 연결이 안 되면 이 브라우저에만 저장(시연용).
+// 화면 코드는 그대로 동기 함수(getComplaints 등)를 쓰고, 이 파일이 브라우저 사본을 서버와 맞춘다.
+// 실제 민원·개인정보는 넣지 않는다(기획 제약 R4-5).
 // 판단 이력은 덧붙이기만 한다. 각 줄에 앞 줄의 지문(해시)을 넣어, 중간을 고치면 관리자 화면에서 드러난다.
 
-const K = { list: 'sbf.complaints', log: 'sbf.log', manual: 'sbf.manual', seeded: 'sbf.seeded.v1', interim: 'sbf.interim.v1', auto: 'sbf.auto.v2' };
+import { REAL_CASES } from './real-cases.js';
+import { REAL_REVIEW } from './real-review.js';
+
+const K = { list: 'sbf.complaints', log: 'sbf.log', manual: 'sbf.manual', seeded: 'sbf.seeded.v1', interim: 'sbf.interim.v1', auto: 'sbf.auto.v2', mine: 'sbf.mine', burden: 'sbf.burden', pending: 'sbf.pending' };
 export const STAGES = ['정상', '검토필요', '차단후보'];
 export const CHANGE_REASONS = ['문맥상 정당한 요구임', '표현 수위가 AI 판단보다 낮음', '표현 수위가 AI 판단보다 높음', '1·2차 판단이 엇갈려 직접 확인함', '기타'];
 
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const rawWrite = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 공간 부족 — 공유 저장소에는 그대로 보냄 */ } };
+const write = (k, v) => {
+  rawWrite(k, v);
+  if (!SH.on || SH.suspend) return;
+  if (k === K.list) diffList(v);
+  else if (k === K.manual) queue({ t: 'manual', on: !!v });
+};
+
+// ── 공유 저장소 맞추기 ─────────────────────────
+const SH = { on: false, backend: null, rev: 0, base: new Map(), queue: read('sbf.pending', []), timer: null, busy: null, suspend: false, captured: null, syncedAt: null, seeded: false };
+const cleanC = ({ mine, photos, ...rest }) => rest;
+function diffList(list) {
+  for (const c of list) {
+    const j = JSON.stringify(cleanC(c));
+    if (SH.base.get(c.id) === j) continue;
+    queue({ t: 'put', c: cleanC(c), isNew: !SH.base.has(c.id) });
+    SH.base.set(c.id, j);
+  }
+}
+function queue(op) {
+  SH.queue.push(op);
+  rawWrite(K.pending, SH.queue);
+  clearTimeout(SH.timer);
+  SH.timer = setTimeout(() => { flush().catch(() => {}); }, 250);
+}
+function applyServer(rev, state) {
+  SH.rev = rev; SH.seeded = !!state.seeded; SH.syncedAt = new Date();
+  rawWrite(K.list, state.complaints || []);
+  rawWrite(K.log, state.log || []);
+  rawWrite(K.manual, !!state.manual);
+  rawWrite(K.burden, state.burden || []);
+  SH.base = new Map((state.complaints || []).map((c) => [c.id, JSON.stringify(cleanC(c))]));
+  window.dispatchEvent(new CustomEvent('sbf:sync', { detail: { rev } }));
+}
+// 모아 둔 변경을 서버에 보낸다. 서버가 적용한 결과(다른 사람 변경 포함)로 브라우저 사본을 바꾼다
+export async function flush() {
+  if (!SH.on) return { idMap: {} };
+  if (SH.busy) { await SH.busy.catch(() => {}); if (!SH.queue.length) return { idMap: {} }; }
+  clearTimeout(SH.timer);
+  if (!SH.queue.length) return { idMap: {} };
+  const ops = SH.queue.splice(0, 60);
+  rawWrite(K.pending, SH.queue);
+  SH.busy = (async () => {
+    const r = await fetch('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 403) { await pull(true); const e = new Error(j.error || '권한 없음'); e.denied = true; throw e; }
+    if (!r.ok) { SH.queue.unshift(...ops.filter((o) => o.t !== 'reset')); rawWrite(K.pending, SH.queue); throw new Error(j.error || `저장 실패(${r.status})`); }
+    const idMap = j.idMap || {};
+    if (Object.keys(idMap).length) {
+      const mine = read(K.mine, []).map((x) => idMap[x] || x); rawWrite(K.mine, mine);
+      SH.queue.forEach((o) => { if (o.c && idMap[o.c.id]) o.c.id = idMap[o.c.id]; });
+    }
+    if (!SH.queue.length) applyServer(j.rev, j.state); else SH.rev = j.rev;
+    return { idMap };
+  })();
+  try { return await SH.busy; } finally { SH.busy = null; if (SH.queue.length) SH.timer = setTimeout(() => { flush().catch(() => {}); }, 300); }
+}
+async function pull(force = false) {
+  if (!SH.on || (!force && (SH.queue.length || SH.busy))) return;
+  const r = await fetch(`/api/state${force ? '' : `?rev=${SH.rev}`}`, { cache: 'no-store' }).catch(() => null);
+  if (!r || !r.ok) return;
+  const j = await r.json().catch(() => null);
+  if (j && !j.same && j.state && (force || !SH.queue.length)) applyServer(j.rev, j.state);
+  else if (j?.same) SH.syncedAt = new Date();
+}
+export const sharedInfo = () => ({ on: SH.on, backend: SH.backend, rev: SH.rev, syncedAt: SH.syncedAt, pending: SH.queue.length });
+// 화면 모듈은 처음 그리기 전에 await ready 로 서버 상태를 받아 둔다
+export const ready = (async () => {
+  try {
+    const r = await fetch('/api/state', { cache: 'no-store' });
+    if (r.status !== 200) return false;
+    const j = await r.json();
+    SH.on = true; SH.backend = j.backend;
+    applyServer(j.rev, j.state);
+    if (SH.queue.length) await flush().catch(() => {});
+    setInterval(() => { if (document.visibilityState === 'visible') pull().catch(() => {}); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull().catch(() => {}); });
+    return true;
+  } catch { return false; }
+})();
+// 화면 머리에 저장 방식 표시 — 공유인지, 이 브라우저에만 저장인지
+ready.then((on) => {
+  const head = document.querySelector('.page-head h1');
+  if (!head || document.getElementById('store-mode')) return;
+  const b = document.createElement('p');
+  b.id = 'store-mode';
+  b.className = `store-mode ${on ? 'is-shared' : ''}`;
+  b.textContent = on ? '공유 저장소 연결됨 · 모든 시연 참가자가 같은 데이터를 봅니다(실제 개인정보 입력 금지)' : '이 브라우저에만 저장됩니다(공유 저장소 미연결)';
+  head.insertAdjacentElement('afterend', b);
+});
+export const isMine = (c) => !!c && (c.mine === true || read(K.mine, []).includes(c.id));
 
 // ── 공통 도우미 ────────────────────────────────
 export function esc(s) {
@@ -62,7 +157,11 @@ export function appendLog(entry) {
   const row = { seq: log.length + 1, at: new Date().toISOString(), ...entry, prev };
   row.hash = fnv(prev + JSON.stringify({ ...row, hash: undefined }));
   log.push(row);
-  write(K.log, log);
+  rawWrite(K.log, log);
+  if (SH.on) {
+    const { seq, prev: _p, hash: _h, ...plain } = row;
+    if (SH.suspend) SH.captured?.push(plain); else queue({ t: 'log', rows: [plain] });
+  }
   return row;
 }
 export function verifyLog() {
@@ -79,14 +178,28 @@ export function verifyLog() {
 export function getComplaints() { return read(K.list, []); }
 export function getComplaint(id) { return getComplaints().find((c) => c.id === id); }
 function nextId(list) {
+  // 여러 사람이 동시에 접수해도 번호가 겹치지 않게 뒤 4자리는 무작위(겹치면 서버가 -2 를 붙임)
   const d = new Date();
   const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  const n = list.filter((c) => c.id.includes(ymd)).length + 1;
-  return `SB-${ymd}-${String(n).padStart(3, '0')}`;
+  let id;
+  do { id = `SB-${ymd}-${String(Math.floor(1000 + Math.random() * 9000))}`; } while (list.some((c) => c.id === id));
+  return id;
 }
 // 첨부 사진은 민원 목록과 따로 저장한다(목록을 가볍게 유지). 저장 공간이 모자라면 글만 접수한다
 const PHOTO_KEY = (id) => `sbf.photo.${id}`;
-export function getPhotos(id) { try { return JSON.parse(localStorage.getItem(PHOTO_KEY(id)) || '[]'); } catch { return []; } }
+export function getPhotos(id) {
+  let local = [];
+  try { local = JSON.parse(localStorage.getItem(PHOTO_KEY(id)) || '[]'); } catch { local = []; }
+  if (local.length) return local;
+  const c = getComplaint(id);
+  if (c?.photoShared && c.photoCount) return Array.from({ length: c.photoCount }, (_, i) => ({ src: `/api/photo?id=${encodeURIComponent(id)}&n=${i + 1}`, w: 4, h: 3 }));
+  return [];
+}
+async function uploadPhotos(id, photos) {
+  const r = await fetch('/api/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, photos: photos.map((p) => p.src) }) });
+  const j = await r.json().catch(() => ({}));
+  return r.ok ? j.saved || 0 : 0;
+}
 function savePhotos(id, photos) { try { localStorage.setItem(PHOTO_KEY(id), JSON.stringify(photos)); return true; } catch { return false; } }
 
 export function addComplaint(data) {
@@ -97,10 +210,27 @@ export function addComplaint(data) {
   c.dept = DEPTS[c.category] || DEPTS.기타;
   list.unshift(c);
   write(K.list, list);
+  rawWrite(K.mine, [...read(K.mine, []), c.id]);
   appendLog({ complaintId: c.id, actor: '민원인', action: '접수', choice: c.citizenChoice || '바로 접수', input: c.masked || '', ...(c.photoCount ? { photos: c.photoCount } : {}) });
   if (c.stage) appendLog({ complaintId: c.id, actor: 'AI', action: 'AI 표시', toStage: c.stage, lexiconStage: c.lexiconStage, aiStage: c.aiStage, provider: c.provider || (c.demo ? '시연 값' : null), model: c.model || null });
   autoReceipt(c.id);
   return getComplaint(c.id);
+}
+// 접수 확정 — 공유 저장소에 저장하고(번호가 겹치면 서버가 바꾼 번호로), 사진도 올린다
+export async function submitComplaint(data) {
+  const c = addComplaint(data);
+  if (!SH.on) return c;
+  let id = c.id;
+  try { const { idMap } = await flush(); id = idMap[c.id] || c.id; } catch { return getComplaint(id); }
+  if (data.photos?.length) {
+    const saved = await uploadPhotos(id, data.photos).catch(() => 0);
+    if (saved) {
+      try { localStorage.setItem(PHOTO_KEY(id), JSON.stringify(data.photos)); } catch { /* 공간 부족이면 서버 사진을 씀 */ }
+      const list = getComplaints(); const x = list.find((y) => y.id === id);
+      if (x) { x.photoShared = true; x.photoSaved = true; x.photoCount = saved; write(K.list, list); await flush().catch(() => {}); }
+    }
+  }
+  return getComplaint(id);
 }
 export function decide(id, stage, reason) {
   const list = getComplaints();
@@ -275,6 +405,13 @@ export function statusStep(c) {
 
 // ── 수동 모드(AI 표시 일시 중지) ─────────────────
 export const isManual = () => read(K.manual, false) === true;
+// 담당자 체감 부담(익명 5점) — 공유 저장소에 함께 모은다
+export const getBurden = () => read(K.burden, []);
+export function addBurden(v) {
+  const rows = [...getBurden(), { at: new Date().toISOString(), v }];
+  rawWrite(K.burden, rows);
+  if (SH.on) queue({ t: 'burden', v });
+}
 export function setManual(on, reason) {
   write(K.manual, !!on);
   appendLog({ actor: '관리자', action: on ? 'AI 표시 일시 중지' : 'AI 표시 다시 켜기', reason: reason || null });
@@ -294,15 +431,56 @@ const SEED = [
   ['민원 처리 요청', '기타', '목소리 들으니 기분 좋네, 민원 들어주면 맛있는 거 사줄게, 예쁘게 하고 나와.', '차단후보', '차단후보', '차단후보', ['예쁘게하고', '목소리들으니', '맛있는거사줄'], '성적 대상화·성희롱 표현', '민원 처리 요청(구체적 요구 없음)', '민원을 처리해 주시기 바랍니다.', '구체적 요구 없이 처리만 요청함(성희롱 표현 포함).'],
 ];
 
-export function seedIfEmpty(force = false) {
+export function seedIfEmpty(force = false, code = '') {
+  if (SH.on) {
+    // 공유 저장소: 처음 한 번만 시연 데이터를 넣는다. 초기화는 모두에게 영향을 주므로 초기화 코드가 있어야 한다
+    if (!force && SH.seeded) { runAutoNotices(); return Promise.resolve(); }
+    SH.suspend = true; SH.captured = [];
+    try {
+      if (force) appendLog({ actor: '관리자', action: '시연 데이터 초기화', reason: '민원 목록을 시연 데이터로 되돌림(이력은 보존)' });
+      buildSeed();
+    } finally { SH.suspend = false; }
+    const complaints = getComplaints(); const log = SH.captured; SH.captured = null;
+    SH.base = new Map(complaints.map((c) => [c.id, JSON.stringify(cleanC(c))]));
+    SH.seeded = true;
+    queue(force ? { t: 'reset', code, complaints, log } : { t: 'init', complaints, log, manual: false });
+    return flush();
+  }
   // 이미 넣었거나, 민원이 하나라도 있으면 덮어쓰지 않는다(이전 판 시연 데이터에는 중간답변만 덧붙임)
-  if (!force && (read(K.seeded, false) || getComplaints().length)) { seedInterim(); seedAuto(); runAutoNotices(); return; }
+  if (!force && (read(K.seeded, false) || getComplaints().length)) { seedInterim(); seedAuto(); runAutoNotices(); return Promise.resolve(); }
   // R8: 초기화해도 판단 이력은 지우지 않고, 초기화했다는 줄을 덧붙인다(덧붙이기 전용 원칙)
   if (force) {
     getComplaints().forEach((x) => localStorage.removeItem(PHOTO_KEY(x.id)));
     localStorage.removeItem(K.list); localStorage.removeItem(K.manual);
-    appendLog({ actor: '관리자', action: '시연 데이터 초기화', reason: '민원 목록을 가상 예시 10건으로 되돌림(이력은 보존)' });
+    appendLog({ actor: '관리자', action: '시연 데이터 초기화', reason: '민원 목록을 시연 데이터로 되돌림(이력은 보존)' });
   }
+  buildSeed();
+  return Promise.resolve();
+}
+
+// 실제 공개 민원 16건 — 라이브 AI 판단(실측)과 팀의 담당자 검토 결과를 그대로 넣는다(real-review.js)
+function realSeeds() {
+  return REAL_REVIEW.map((r, i) => {
+    const rc = REAL_CASES.find((c) => c.no === r.no);
+    const kst = (t) => new Date(`${t.replace(' ', 'T')}:00+09:00`).toISOString();
+    const createdAt = kst(rc.at);
+    const finalAt = kst(rc.final[1].length > 10 ? rc.final[1] : `${rc.final[1]} 18:00`);
+    const rep = r.rep;
+    return {
+      id: `SB-REAL-${String(i + 1).padStart(2, '0')}`, createdAt, title: rc.title, category: rc.category,
+      original: rc.body, masked: rc.body, stage: rep.stage, lexiconStage: rep.lex, aiStage: rep.ai,
+      lexiconHits: rep.hits.map((t) => ({ term: t })), evidence: rep.stage === '정상' ? [] : [rc.body],
+      reason: rep.reason, normalReason: rep.normalReason, softened: rep.softened || rc.body, summary: rep.summary,
+      aiGenerated: true, provider: rep.provider, model: rep.model, demo: false, seed: true, real: true, realNo: rc.no, measuredAt: r.measuredAt,
+      citizenChoice: rep.stage === '차단후보' ? '그대로 제출' : '바로 접수', basis: [],
+      officerStage: r.review.stage, officerReason: r.review.reason, decidedAt: new Date(new Date(createdAt).getTime() + 40 * 60e3).toISOString(),
+      dept: rc.final[0], realInterimAt: kst(rc.interim),
+      finalAnswer: { at: finalAt, dept: rc.final[0], text: '실제 최종답변은 성북구청 누리집 원글에서 확인하세요(시제품에는 옮기지 않음).' }, answeredAt: finalAt,
+    };
+  });
+}
+
+function buildSeed() {
   const base = Date.now();
   const list = [];
   SEED.forEach(([title, category, text, stage, lex, ai, hits, reason, normalReason, softened, summary], i) => {
@@ -317,8 +495,14 @@ export function seedIfEmpty(force = false) {
       basis: [], officerStage: null, officerReason: null, decidedAt: null,
     });
   });
+  const real = realSeeds();
+  list.push(...real);
   write(K.list, list);
-  for (const c of [...list].reverse()) appendLog({ complaintId: c.id, actor: '시연 데이터', action: 'AI 표시', toStage: c.stage, lexiconStage: c.lexiconStage, aiStage: c.aiStage, provider: '시연 값' });
+  for (const c of [...list].reverse().filter((x) => !x.real)) appendLog({ complaintId: c.id, actor: '시연 데이터', action: 'AI 표시', toStage: c.stage, lexiconStage: c.lexiconStage, aiStage: c.aiStage, provider: '시연 값' });
+  for (const c of real) {
+    appendLog({ complaintId: c.id, actor: 'AI', action: 'AI 표시', toStage: c.stage, lexiconStage: c.lexiconStage, aiStage: c.aiStage, provider: c.provider, model: c.model, at: c.createdAt, note: `실제 공개 민원 ${c.realNo} 실측(${c.measuredAt})` });
+    appendLog({ complaintId: c.id, actor: '담당자(팀 검토)', action: c.officerStage === c.stage ? '단계 확정' : '단계 변경', fromStage: c.stage, toStage: c.officerStage, aiStage: c.stage, reason: c.officerReason, at: c.decidedAt });
+  }
   write(K.seeded, true);
   write(K.interim, false);
   write(K.auto, false);

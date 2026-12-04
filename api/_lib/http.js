@@ -1,12 +1,12 @@
 // Vercel 함수와 로컬 server.js 양쪽에서 같은 핸들러를 쓰기 위한 작은 도우미
 export const MAX_BODY = 64 * 1024; // 요청 본문 최대 64KB — 민원 4,000자도 넉넉히 들어간다
 
-export async function readJson(req) {
+export async function readJson(req, max = MAX_BODY) {
   if (req.body && typeof req.body === 'object') return req.body;
-  if (typeof req.body === 'string') { if (req.body.length > MAX_BODY) return { __tooLarge: true }; try { return JSON.parse(req.body); } catch { return {}; } }
+  if (typeof req.body === 'string') { if (req.body.length > max) return { __tooLarge: true }; try { return JSON.parse(req.body); } catch { return {}; } }
   const chunks = [];
   let size = 0;
-  for await (const c of req) { size += c.length; if (size > MAX_BODY) return { __tooLarge: true }; chunks.push(c); }
+  for await (const c of req) { size += c.length; if (size > max) return { __tooLarge: true }; chunks.push(c); }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { return {}; }
 }
 

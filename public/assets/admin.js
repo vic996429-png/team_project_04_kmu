@@ -1,6 +1,8 @@
 // 관리·감독 화면 — 지표(기획서 3.7), 오분류 사례, 판단 이력, AI 표시 일시 중지, 연결 상태
-import { api, esc, fmt, safeTitleOf, getComplaints, getLog, isManual, seedIfEmpty, setManual, snackbar, stageBadge, verifyLog, dueOf, isoDay, taped, AUTO_BY, statusOf, appendLog } from './store.js';
+import { api, esc, fmt, safeTitleOf, getComplaints, getLog, isManual, seedIfEmpty, setManual, snackbar, stageBadge, verifyLog, dueOf, isoDay, taped, AUTO_BY, statusOf, appendLog, ready, sharedInfo, getBurden, addBurden } from './store.js';
+import { REAL_REVIEW } from './real-review.js';
 
+await ready;
 seedIfEmpty();
 const $ = (s) => document.querySelector(s);
 const pct = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10}%` : '—');
@@ -53,7 +55,39 @@ const tile = (l, v, n, tone = '') => `<div class="stat ${tone}"><span class="sta
 const RECHECK_LIMIT = 0.3; // [팀 설계안]
 
 // ① AI 판단 — 판단 재검률(KPI) = 담당자가 AI 단계를 바꾼 건 ÷ 담당자가 판단한 건
+// 실측 — 같은 글을 라이브 AI에 3회 넣은 결과(real-review.js)와 팀 검토를 비교한다
+export function measure(rows = REAL_REVIEW) {
+  const runs = rows.flatMap((r) => r.runs.map((x) => ({ no: r.no, lex: x[0], ai: x[1], st: x[2], fin: r.review.stage })));
+  const gate = runs.filter((x) => x.st === '차단후보');
+  const aiBlock = runs.filter((x) => x.ai === '차단후보');
+  return {
+    cases: rows.length, runs: runs.length,
+    agree: runs.filter((x) => x.st === x.fin).length,
+    gate: gate.length, gateTrue: gate.filter((x) => x.fin === '차단후보').length,
+    blockCases: rows.filter((r) => r.review.stage === '차단후보').length,
+    blockCaught: runs.filter((x) => x.fin === '차단후보' && x.st === '차단후보').length,
+    blockRuns: runs.filter((x) => x.fin === '차단후보').length,
+    aiBlock: aiBlock.length, aiBlockTrue: aiBlock.filter((x) => x.fin === '차단후보').length,
+    aiFail: runs.filter((x) => x.ai === null).length,
+    stable: rows.filter((r) => new Set(r.runs.map((x) => x[2])).size === 1).length,
+    recheck: rows.filter((r) => r.review.stage !== r.rep.stage).length,
+  };
+}
+function renderMeasure() {
+  const m = measure();
+  const p = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
+  $('#measure').innerHTML = `<ul class="measure__list">
+    <li><b>판단 재검률 ${p(m.recheck, m.cases)}</b> — 대표 회차 기준 ${m.cases}건 중 ${m.recheck}건을 담당자(팀)가 바꿈(기준 30% 이하)</li>
+    <li><b>결합 단계와 담당자 판단 일치 ${p(m.agree, m.runs)}</b> — ${m.runs}회 중 ${m.agree}회</li>
+    <li><b>안내 창이 뜬 회차 ${m.gate}회 중 실제 위협 ${m.gateTrue}회</b> — 나머지는 비속어가 공무원이 아닌 대상을 향한 글(오탐)</li>
+    <li><b>위협 글 놓침</b> — 위협 글 ${m.blockCases}건(${m.blockRuns}회) 중 ${m.blockRuns - m.blockCaught}회는 2차 AI 가 검토필요로 낮춰 안내 창 없이 담당자 확인으로</li>
+    <li><b>AI 단독이었다면</b> — 2차 AI 가 차단후보로 본 ${m.aiBlock}회 중 실제 위협 ${m.aiBlockTrue}회. 1차 목록과 엇갈리면 검토필요로 내리는 결합 규칙이 나머지 오탐을 걸러 냄</li>
+    <li><b>같은 글 3회 결과가 모두 같음</b> ${m.stable}/${m.cases}건 · AI 호출 실패 ${m.aiFail}회(→ 검토필요로 처리)</li>
+  </ul><p class="small muted">측정: 2026-12-04, 라이브 사이트 /api/classify(Groq openai/gpt-oss-120b). 사례·검토 사유는 <a href="/about#measure">서비스 소개 1-2</a>.</p>`;
+}
+
 function renderAI() {
+  renderMeasure();
   const list = getComplaints();
   const decided = list.filter((c) => c.officerStage && c.stage);
   const changed = decided.filter((c) => c.officerStage !== c.stage);
@@ -91,8 +125,7 @@ function renderDue() {
 }
 
 // ③ 보호 — 담당자 체감 부담(KPI) 5점 응답
-const BURDEN = 'sbf.burden';
-const readBurden = () => { try { return JSON.parse(localStorage.getItem(BURDEN)) || []; } catch { return []; } };
+const readBurden = getBurden;
 function renderProtect() {
   const list = getComplaints();
   const confirmed = list.filter((c) => c.officerStage === '차단후보');
@@ -111,7 +144,7 @@ $('#burden').addEventListener('submit', (e) => {
   e.preventDefault();
   const v = Number(document.querySelector('input[name=burden]:checked')?.value);
   if (!v) { snackbar('1~5 중 하나를 골라 주세요.'); return; }
-  localStorage.setItem(BURDEN, JSON.stringify([...readBurden(), { at: new Date().toISOString(), v }]));
+  addBurden(v);
   appendLog({ actor: '담당자', action: '체감 부담 응답', reason: `${v}점(익명)` });
   e.target.reset();
   renderProtect(); renderLog();
@@ -164,11 +197,19 @@ async function renderConn() {
   }
 }
 
-$('#reset').addEventListener('click', () => {
-  if (!confirm('이 브라우저의 민원 목록을 가상 예시 10건으로 되돌릴까요? 판단 이력은 지우지 않습니다.')) return;
-  seedIfEmpty(true);
-  renderAll();
-  snackbar('시연 데이터를 초기화했습니다.');
+$('#reset').addEventListener('click', async () => {
+  const shared = sharedInfo().on;
+  const code = shared ? $('#reset-code').value.trim() : '';
+  if (shared && !code) { $('#reset-code').focus(); snackbar('공유 저장소를 되돌리려면 초기화 코드를 넣어 주세요.'); return; }
+  if (!confirm(shared ? '공유 저장소의 민원 목록을 시연 데이터로 되돌릴까요? 지금 보고 있는 모든 사람의 화면이 바뀝니다. 판단 이력은 지우지 않습니다.' : '이 브라우저의 민원 목록을 시연 데이터로 되돌릴까요? 판단 이력은 지우지 않습니다.')) return;
+  try {
+    await seedIfEmpty(true, code);
+    renderAll();
+    snackbar('시연 데이터를 초기화했습니다.');
+  } catch (e) {
+    renderAll();
+    snackbar(e.denied ? '초기화 코드가 맞지 않아 되돌리지 않았습니다.' : `초기화하지 못했습니다: ${e.message}`);
+  }
 });
 
 function renderInterim() {
@@ -179,6 +220,7 @@ function renderInterim() {
 }
 function renderAll() { renderSwitch(); renderAI(); renderDue(); renderProtect(); renderLog(); renderInterim(); }
 renderAll();
+window.addEventListener('sbf:sync', renderAll);
 renderLawmaking();
 renderTrend();
 renderConn();

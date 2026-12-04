@@ -1,10 +1,11 @@
 // 내 민원 — 민원인이 자기 글의 처리 과정을 본다(성북구 「구청장에게 바란다」의 「내가 쓴 글」 구조를 따름).
 // 내부 단계(정상·검토필요·차단후보)는 보여 주지 않는다. 표현을 가린 채 처리하기로 확정됐을 때만 그 사실과 소명 방법을 알린다.
 import {
-  esc, fmt, isoDay, getComplaints, getComplaint, seedIfEmpty, snackbar, safeTitleOf, taped,
+  esc, fmt, isoDay, getComplaints, getComplaint, seedIfEmpty, snackbar, ready, isMine, safeTitleOf, taped,
   dueOf, deptOf, getPhotos, statusOf, statusStep, STATUS_STEPS, AUTO_BY, addObjection, effectiveStage, originalDue,
 } from './store.js';
 
+await ready;
 seedIfEmpty();
 const $ = (s, el = document) => el.querySelector(s);
 const OBJECTION_DAYS = 7; // [팀 설계안]
@@ -17,7 +18,7 @@ function photosHtml(c) {
 }
 
 function rows() {
-  const mine = getComplaints().filter((c) => c.mine);
+  const mine = getComplaints().filter(isMine);
   $('#my-rows').innerHTML = mine.length
     ? mine.map((c) => `<tr><td>${esc(c.id)}</td><td><a href="#${esc(c.id)}">${esc(c.title || safeTitleOf(c))}</a></td><td>${isoDay(new Date(c.createdAt))}</td><td><span class="st st--${statusStep(c)}">${esc(statusOf(c))}</span></td></tr>`).join('')
     : '<tr><td colspan="4" class="muted">아직 낸 민원이 없어요. <a href="/write">민원 쓰기</a>에서 내 보거나, 아래 시연용 예시를 눌러 보세요.</td></tr>';
@@ -96,7 +97,9 @@ $('#lookup').addEventListener('submit', (e) => {
 });
 document.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => show(b.dataset.id)));
 window.addEventListener('hashchange', () => detail(location.hash.slice(1)));
-window.addEventListener('storage', () => { rows(); if (location.hash) detail(location.hash.slice(1)); });
+const reload = () => { rows(); if (location.hash && !document.activeElement?.closest('#detail form')) detail(location.hash.slice(1)); };
+window.addEventListener('storage', reload);
+window.addEventListener('sbf:sync', reload); // 공유 저장소에서 담당자가 답변하면 바로 반영
 rows();
 if (location.hash) detail(location.hash.slice(1));
-else { const first = getComplaints().find((c) => c.mine); if (first) detail(first.id); }
+else { const first = getComplaints().find(isMine); if (first) detail(first.id); }

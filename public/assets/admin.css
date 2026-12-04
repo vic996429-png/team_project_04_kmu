@@ -78,3 +78,6 @@
 .burden__scale label { display: inline-flex; gap: var(--x1); align-items: center; padding: var(--x1_5) var(--x3); border-radius: var(--full); background: var(--bg-layer-fill); font: var(--t3); }
 .burden__scale label span { color: var(--fg-neutral-subtle); font: var(--t2); }
 .interim-admin td:nth-child(1), .interim-admin td:nth-child(5), .interim-admin td:nth-child(6) { white-space: nowrap; }
+
+/* 실측 */
+.measure__list { margin: 0 0 6px; padding-left: 18px; display: grid; gap: 4px; font: var(--t3, 14px/1.6 sans-serif); }

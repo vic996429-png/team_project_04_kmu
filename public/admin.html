@@ -71,7 +71,9 @@
       </div>
       <div class="stats" id="stats-ai"></div>
       <div class="q__row">
-        <div class="q__main"><h3 class="q__sub">재검 사례 (담당자가 AI 단계를 바꾼 민원)</h3><ul class="recheck" id="recheck"></ul></div>
+        <div class="q__main"><h3 class="q__sub">재검 사례 (담당자가 AI 단계를 바꾼 민원)</h3><ul class="recheck" id="recheck"></ul>
+          <h3 class="q__sub">실측 — 실제 성북구 공개 민원 16건 × 3회</h3>
+          <div class="measure" id="measure"></div></div>
         <div class="q__act">
           <h3 class="q__sub">결정: AI 표시</h3>
           <label class="switch">
@@ -115,7 +117,7 @@
           <label><input type="radio" name="burden" value="5">5<span>매우 힘듦</span></label>
           <button class="btn btn--sm btn--dark" type="submit">응답</button>
         </fieldset>
-        <p class="small muted">익명 5점 응답. 도입 전후 평균을 비교합니다(시제품은 이 브라우저 응답만 모음).</p>
+        <p class="small muted">익명 5점 응답. 도입 전후 평균을 비교합니다(공유 저장소에 모든 응답을 모음).</p>
       </form>
     </section>
 
@@ -142,7 +144,13 @@
       <h2 class="admin__sub">연결 상태</h2>
       <p class="small muted">키 이름별로 값이 있는지만 보여요. 키 값은 화면에 나오지 않아요.</p>
       <ul class="conn" id="conn"><li class="skel"></li></ul>
-      <button class="btn btn--ghost" id="reset" type="button">시연 데이터 처음으로 되돌리기</button>
+      <h2 class="admin__sub">시연 데이터 되돌리기</h2>
+      <p class="small muted" id="reset-help">공유 저장소에 연결되어 있으면 모든 사람의 화면이 함께 바뀌므로, 팀이 정한 초기화 코드가 있어야 되돌릴 수 있어요. 판단 이력은 지우지 않고 「초기화」 한 줄을 덧붙여요.</p>
+      <div class="row reset__row">
+        <label class="sr-only" for="reset-code">초기화 코드</label>
+        <input class="input" id="reset-code" type="password" autocomplete="off" placeholder="초기화 코드(공유 저장소일 때)">
+        <button class="btn btn--ghost" id="reset" type="button">시연 데이터 처음으로 되돌리기</button>
+      </div>
     </details>
   </main>
 

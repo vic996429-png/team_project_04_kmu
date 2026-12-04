@@ -10,6 +10,7 @@ const KEYS = [
   { env: 'LAW_OC', use: '현행 법령·조례·변경이력·신구법' },
   { env: 'LAWMAKING_OC', use: '진행 중 입법예고' },
   { env: DATA_KEY_ENV, use: '권익위 민원빅데이터' },
+  { env: 'BLOB_READ_WRITE_TOKEN', use: '공유 저장소(여러 사람이 같은 데이터를 봄)' },
 ];
 
 export default function handler(req, res) {

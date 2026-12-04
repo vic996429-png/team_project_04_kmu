@@ -2,12 +2,13 @@
 // 단계 확정·변경은 담당자만 하고, 모든 행동은 판단 이력에 덧붙인다.
 import {
   dueDate, STAGES, CHANGE_REASONS, api, appendLog, decide, effectiveStage, esc, fmt, getComplaints, getComplaint,
-  highlight, isManual, isOpenByDefault, safeTitleOf, seedIfEmpty, snackbar, stageBadge, taped,
+  highlight, isManual, isOpenByDefault, safeTitleOf, seedIfEmpty, snackbar, ready, stageBadge, taped,
   ESC_STEPS, escalate, markObjection, getLog,
   OFFICER_KINDS, EXTEND_REASONS, NOT_EXTEND_REASONS, addInterim, dueOf, originalDue, maxExtendedDue, isoDay,
   AUTO_BY, deptOf, addFinalAnswer, statusOf, getPhotos,
 } from './store.js';
 
+await ready;
 seedIfEmpty();
 const $ = (s, el = document) => el.querySelector(s);
 const TABS = [...STAGES, 'AI 미표시'];
@@ -53,7 +54,7 @@ function renderList() {
       <div class="item__side">
         <span class="item__date">${fmt(c.createdAt)}</span>
         <span class="pill">${c.officerStage ? '확정' : '확인 전'}</span>
-        ${c.seed ? '<span class="pill">가상 예시</span>' : ''}
+        ${c.real ? '<span class="pill">실제 공개 민원</span>' : c.seed ? '<span class="pill">가상 예시</span>' : ''}
       </div>
     </li>`).join('');
 }
@@ -95,6 +96,7 @@ function renderDetail() {
         </div>
       </div>
       ${c.guideShown ? `<p class="small muted">민원인: ${esc(c.citizenChoice)}</p>` : ''}
+      ${c.real ? `<p class="small muted">실제 공개 민원 <a href="https://www.sb.go.kr/www/mayorhopeView.do?key=6660&amp;mylistync=N&amp;mayornoc=${esc(c.realNo)}" target="_blank" rel="noopener">${esc(c.realNo)}</a>을 줄여 옮긴 글 · 실제로는 감사담당관이 ${Math.round((new Date(c.realInterimAt) - new Date(c.createdAt)) / 60000).toLocaleString('ko-KR')}분 뒤 직접 중간답변 · 팀 검토 사유: ${esc(c.officerReason || '')}</p>` : ''}
     </div>
 
     ${c.softened && c.stage !== '정상' && (c.aiGenerated || c.seed) ? `<div class="blk"><div class="blk__top"><span>순화본</span><span>${c.aiGenerated ? 'AI가 만든 문장' : '가상 예시'}</span></div><p class="softened prose">${taped(c.softened)}</p></div>` : ''}
@@ -139,7 +141,7 @@ function renderDetail() {
       <h3>판단 근거 <span class="badge">답변참고문서 대조</span></h3>
       ${c.basis?.length
         ? `<ul class="basis">${c.basis.map((b) => `<li>${esc(b.doc)} ${esc(b.article)}</li>`).join('')}</ul>${c.basisNote ? `<p class="small muted">${esc(c.basisNote.replace(/\bB\d\b\s*/g, ''))}</p>` : ''}`
-        : `<p class="small muted">${esc(c.seed ? '가상 예시라 근거 조문을 고르지 않음' : (c.basisNote || '근거 조문 없음 — 담당자 확인 필요'))}</p>`}
+        : `<p class="small muted">${esc(c.real ? `실제 공개 민원 ${c.realNo} 실측(${c.measuredAt}) — 근거 조문 대조는 하지 않음` : c.seed ? '가상 예시라 근거 조문을 고르지 않음' : (c.basisNote || '근거 조문 없음 — 담당자 확인 필요'))}</p>`}
       ${c.basisDropped?.length ? `<p class="small err">AI가 고른 근거 중 답변참고문서에 없는 번호(${c.basisDropped.map(esc).join(', ')})는 뺐습니다.</p>` : ''}
     </div>` : ''}
     ${c.notices?.length ? `<div class="d-sec"><h3>서비스 운영 근거</h3><ul class="basis">${c.notices.map((b) => `<li>${esc(b.doc)} ${esc(b.article)} — ${esc(b.why)}</li>`).join('')}</ul></div>` : ''}
@@ -464,3 +466,8 @@ $('#list').addEventListener('keydown', (e) => {
 if (selected && getComplaint(selected)) tab = bucket(getComplaint(selected));
 refresh();
 window.addEventListener('storage', refresh); // 다른 탭에서 접수하면 바로 반영
+// 공유 저장소: 다른 사람이 접수·처리하면 목록을 다시 그린다(입력 중인 상세 화면은 건드리지 않음)
+window.addEventListener('sbf:sync', () => {
+  const typing = document.activeElement?.closest?.('#detail') && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (typing) { renderTabs(); renderList(); } else refresh();
+});

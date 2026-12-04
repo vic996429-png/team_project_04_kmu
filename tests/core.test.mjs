@@ -156,3 +156,21 @@ test('결합 규칙: AI 단계가 응답의 stage(결합 결과)를 덮어쓰지
   assert.match(src, /const \{ basisIds, basisNote: note, stage: _aiStage, \.\.\.rest \} = ai\.json;/);
   assert.ok(src.indexOf('...body,') > src.indexOf('stage,\n    lexiconStage'), '응답 순서 확인');
 });
+
+test('실측 데이터: 16건 × 3회, 팀 검토 단계·재검 4건, 대표 회차가 회차 결과에 포함', async () => {
+  const { REAL_REVIEW } = await import('../public/assets/real-review.js');
+  const { REAL_CASES } = await import('../public/assets/real-cases.js');
+  const S = ['정상', '검토필요', '차단후보'];
+  assert.equal(REAL_REVIEW.length, 16);
+  for (const r of REAL_REVIEW) {
+    assert.ok(REAL_CASES.find((c) => c.no === r.no), r.no);
+    assert.equal(r.runs.length, 3, r.no);
+    for (const [lex, ai, st] of r.runs) {
+      assert.ok(S.includes(lex) && S.includes(st) && (ai === null || S.includes(ai)), r.no);
+      assert.equal(st, ai === null ? (lex === '정상' ? '정상' : '검토필요') : (ai === lex ? lex : '검토필요'), `결합 규칙 ${r.no}`);
+    }
+    assert.ok(r.runs.some((x) => x[2] === r.rep.stage), `대표 회차 ${r.no}`);
+    assert.ok(S.includes(r.review.stage) && r.review.reason, r.no);
+  }
+  assert.equal(REAL_REVIEW.filter((r) => r.review.stage !== r.rep.stage).length, 4);
+});

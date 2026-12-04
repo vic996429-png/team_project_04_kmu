@@ -1,8 +1,10 @@
 // 민원인 화면 — 내부 단계(정상/검토필요/차단후보)는 민원인에게 보이지 않는다.
 // 안내 창은 1차 목록과 2차 AI 가 모두 차단후보일 때만 뜨고, 어느 선택이든 접수된다(기획 제약 R4-4).
 import { REAL_CASES, realUrl } from './real-cases.js';
-import { api, addComplaint, esc, isManual, seedIfEmpty, snackbar, taped, getComplaint, dueOf, isoDay, fmt, safeTitleOf } from './store.js';
+import { REAL_REVIEW } from './real-review.js';
+import { api, submitComplaint, ready, esc, isManual, seedIfEmpty, snackbar, taped, getComplaint, dueOf, isoDay, fmt, safeTitleOf } from './store.js';
 
+await ready;
 seedIfEmpty();
 
 // 처리 기간·문의처는 답변참고문서 「구청장에게 바란다 이용 안내」에서 읽어 온다
@@ -90,6 +92,10 @@ function showReal(i) {
       <div><dt>원글</dt><dd><a href="${realUrl(c.no)}" target="_blank" rel="noopener">${esc(c.no)}</a>${c.photo ? ' · <b>사진 첨부 있음</b>' : ''}</dd></div>
       <div><dt>실제 처리</dt><dd>${esc(c.at.slice(5))} 접수 → <b>${gap(c.at, c.interim)} 뒤</b> 감사담당관이 직접 중간답변 → ${esc(c.final[0])} 최종답변(${esc(c.final[1].slice(5, 10))})</dd></div>
       <div><dt>팀 예상</dt><dd>${esc(c.expect)}</dd></div>
+      ${(() => { const r = REAL_REVIEW.find((x) => x.no === c.no); if (!r) return '';
+        const runs = r.runs.map((x) => x[2]).join(' · ');
+        return `<div><dt>AI 실측</dt><dd>${r.runs.length}회 결합 결과: <b>${esc(runs)}</b></dd></div>
+      <div><dt>팀 검토</dt><dd><b>${esc(r.review.stage)}</b>${r.review.stage !== r.rep.stage ? ' (AI 표시를 바꿈)' : ' (확정)'}</dd></div>`; })()}
     </dl>
     <p class="small real__point">${esc(c.point)}</p>`;
 }
@@ -158,7 +164,8 @@ form.addEventListener('submit', async (e) => {
   const base = { title: title.value.trim(), category: category.value, original: text.value.trim(), aiConsent, photos: photos.map(({ src, w, h }) => ({ src, w, h })) };
 
   if (isManual()) { // 관리자가 AI 표시를 멈춘 동안은 AI 없이 바로 접수
-    return finish(addComplaint({ ...base, masked: null, stage: null, manual: true, citizenChoice: revision || '바로 접수' }));
+    busy(true); const c0 = await submitComplaint({ ...base, masked: null, stage: null, manual: true, citizenChoice: revision || '바로 접수' }); busy(false);
+    return finish(c0);
   }
 
   busy(true);
@@ -169,21 +176,22 @@ form.addEventListener('submit', async (e) => {
     busy(false);
     // AI·서버가 실패해도 민원은 접수한다
     snackbar('표현 살펴보기에 실패해 AI 표시 없이 접수했습니다.');
-    return finish(addComplaint({ ...base, masked: null, stage: null, aiError: err.message, citizenChoice: revision || '바로 접수' }));
+    return finish(await submitComplaint({ ...base, masked: null, stage: null, aiError: err.message, citizenChoice: revision || '바로 접수' }));
   }
-  busy(false);
-
   if (res.stage === '차단후보' && !revision) {
+    busy(false);
     pending = { base, res };
     openGuide(res);
     return;
   }
-  finish(save(base, res, revision || '바로 접수', Boolean(revision)));
+  const c = await save(base, res, revision || '바로 접수', Boolean(revision));
+  busy(false);
+  finish(c);
 });
 
 function save(base, res, choice, guideShown) {
   const { stage, lexiconStage, aiStage, lexiconHits, masked, piiFound, evidence, reason, normalReason, softened, summary, aiGenerated, provider, model, demo, tried, basis, basisNote, basisDropped, notices, safeTitle } = res;
-  return addComplaint({
+  return submitComplaint({
     ...base, stage, lexiconStage, aiStage, lexiconHits, masked, piiFound, evidence, reason, normalReason, softened, summary,
     aiGenerated, provider, model, demo, tried, basis, basisNote, basisDropped, notices, safeTitle, citizenChoice: choice, guideShown, firstText: firstText || undefined,
   });
@@ -223,9 +231,12 @@ $('#self-edit').addEventListener('click', () => {
   snackbar('내용을 고친 뒤 「고친 내용으로 접수하기」를 누르세요.');
 });
 
-$('#send-as-is').addEventListener('click', () => {
+$('#send-as-is').addEventListener('click', async () => {
   guide.close();
-  finish(save(pending.base, pending.res, '그대로 제출', true), true);
+  busy(true);
+  const c = await save(pending.base, pending.res, '그대로 제출', true);
+  busy(false);
+  finish(c, true);
 });
 
 function finish(c, maskedNotice = false) {

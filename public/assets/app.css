@@ -172,3 +172,9 @@ html[data-font="xl"] body { zoom: 1.25; }
 .mascot-fig { margin: 0 0 var(--x3); text-align: center; }
 .mascot-fig img { width: 160px; height: auto; }
 .mascot-fig--right { float: right; margin: 0 0 var(--x2) var(--x4); }
+
+/* 저장 방식 표시(공유 저장소 / 이 브라우저만) */
+.store-mode { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; padding: 2px 10px; border-radius: 999px; font: var(--t2, 12px/1.5 sans-serif); background: var(--bg-layer-fill, #eef1f5); color: var(--fg-neutral-subtle, #4b5563); }
+.store-mode::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #8a94a3; }
+.store-mode.is-shared { background: #e7f4ec; color: #17663f; }
+.store-mode.is-shared::before { background: #17663f; }
