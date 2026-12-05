@@ -178,3 +178,5 @@ html[data-font="xl"] body { zoom: 1.25; }
 .store-mode::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #8a94a3; }
 .store-mode.is-shared { background: #e7f4ec; color: #17663f; }
 .store-mode.is-shared::before { background: #17663f; }
+
+.note-box { margin: 8px 0 12px; padding: 12px 14px; border-radius: 10px; background: var(--bg-layer-fill, #eef1f5); border-left: 4px solid #8dc21f; }
